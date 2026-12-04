@@ -1,0 +1,11 @@
+# Saída do build 3DS
+build/
+*.3dsx
+*.smdh
+*.cia
+*.elf
+# Dados personal do core copiados para o romfs (gerados no build;
+# a origem é o submódulo core/personals/ — ver tools/populate-romfs.sh)
+romfs/personal/personal*
+# Ferramentas baixadas/compiladas pelo CI (cache do Actions)
+tools/bin/
