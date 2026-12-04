@@ -63,7 +63,16 @@ ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 
 CFLAGS := -g -O2 -w -mword-relocations -ffunction-sections -fdata-sections $(ARCH)
 CFLAGS += -Wno-error -Wno-format -Wno-int-conversion -Wno-misleading-indentation -Wno-unused-parameter -Wno-unused-variable
-CFLAGS += $(INCLUDE) -D__3DS__ -DARM11 -D_3DS
+# Build #9 (run 47447483644): sem -D_GNU_SOURCE=1 a newlib do
+# devkitARM NAO declara o getline() POSIX em <stdio.h>, e o
+# template load<T> do core (core/source/i18n/i18n_internal.hpp,
+# macro _PKSMCORE_GETLINE_FUNC, padrao "getline") falha com
+# "there are no arguments to 'getline' that depend on a template
+# parameter [-Wtemplate-body]". O proprio PKSM define o mesmo
+# flag no 3ds/Makefile dele: CFLAGS += $(INCLUDE) -D__3DS__
+# -D_GNU_SOURCE=1. Sem ele, nenhum TU do core que instancia
+# load<T> compila (i18n_ability.cpp foi so o primeiro).
+CFLAGS += $(INCLUDE) -D__3DS__ -DARM11 -D_3DS -D_GNU_SOURCE=1
 
 # V2: o core exige C++20 (concepts, std::span, ranges, etc.).
 # SEM -fno-rtti/-fno-exceptions (a V1 os usava, mas nao tinha C++):
