@@ -1,20 +1,24 @@
-# Fixando o submódulo PKSM-Core (item A3 da revisão da V2)
+# Fixando o PKSM-Core (item A3 da revisão da V2)
 
-O `core/` é um submódulo git apontando para
-https://github.com/FlagBrew/PKSM-Core, branch `master`
-(ver `.gitmodules`). Um submódulo flutuante em `master` significa
-que cada checkout pode trazer um core diferente — e o core está
-em desenvolvimento ativo (depois de set/2026 ganhou suporte a
-Gen 9, Legends: Arceus e SwSh, entre outros). Por isso, depois do
-primeiro build verde, o submódulo deve ser fixado num commit
-conhecido.
+O `core/` é a pasta onde vive o PKSM-Core
+(https://github.com/FlagBrew/PKSM-Core). **Não é um submódulo
+git de verdade neste repositório**: o arquivo `.gitmodules`
+existe, mas a árvore não tem a entrada `core` (gitlink, modo
+160000) — o upload via interface web do GitHub não cria
+submódulos. Por isso o checkout do Actions (`submodules:
+recursive`) não baixa nada, e o workflow baixa o core com
+`git clone` no passo "Clonar PKSM-Core" (ver
+`.github/workflows/build.yml`).
 
-## Hash verificado
+O pin é o hash nesse passo do workflow — não é um gitlink e
+não vive no `.gitmodules`. Para mudar o pin, edite o hash no
+`build.yml`.
 
-- **Verificado em 2026-12-04 19:32 (-03), via API do GitHub:**
-  HEAD = `05f1be33c86d98ab379b7f0ae3db455e7782e50f`
+## Hash fixado (pin atual)
+
+- **Commit:** `05f1be33c86d98ab379b7f0ae3db455e7782e50f`
   ("clang-format", 2026-09-06T14:41:03Z, por Bernardo Giordano).
-  Este é o candidato a pin.
+- **Verificado em 2026-12-04 19:32 (-03), via API do GitHub.**
 - **Observação não confirmada:** a página do repositório
   (crawl de 2026-12-04 22:15 UTC) mostrava "Current commit:
   `d9bca6fcdf622760a0aa963565b102276e2ae2a3`", mas a API do
@@ -23,39 +27,45 @@ conhecido.
   `05f1be3`. **NÃO fixe em `d9bca6f` sem antes confirmar** com
   o comando abaixo — pode ser cache desatualizado da página.
 
-## Procedimento para fixar (depois do primeiro build verde)
+## Para mudar o pin
 
 ```sh
 # 1. Confirme o HEAD atual do core no GitHub:
 git ls-remote https://github.com/FlagBrew/PKSM-Core.git HEAD
 
-# 2. Com o repositório clonado (com submódulos), fixe o core:
-cd core
-git checkout 05f1be33c86d98ab379b7f0ae3db455e7782e50f
-cd ..
-git add core
-git commit -m "Fixa PKSM-Core em 05f1be3 (build verde)"
-
-# 3. Verifique que o build do Actions continua verde e atualize
-#    este arquivo com o hash fixado e a data.
+# 2. Edite o hash no passo "Clonar PKSM-Core" de
+#    .github/workflows/build.yml e suba o workflow. O CI clona
+#    o core nesse hash (com --recursive, trazendo memecrypto e
+#    pcg-cpp) e o passo "Verificar submodulos" valida o clone.
 ```
 
-## Por que não mudar o `.gitmodules` agora
+## Build local
 
-O pin de um submódulo é um **gitlink** (a entrada `core` no
-índice do git), não o `.gitmodules`: o `.gitmodules` só diz
-*de onde* clonar e *qual branch* acompanhar; o commit fixado
-vive no índice do repositório e só pode ser registrado com o
-submódulo clonado localmente. Não há clone local aqui (só o
-workspace, sem `.git` do projeto), então alterar o
-`.gitmodules` às cegas não fixaria nada — e poderia quebrar o
-checkout recursivo do Actions. Registrar o hash aqui e fixar
-depois do primeiro build verde é o caminho certo.
+O `make` precisa da pasta `core/` com os fontes do core e do
+`memecrypto`. Como não há submódulo, clone manualmente:
+
+```sh
+git clone --recursive https://github.com/FlagBrew/PKSM-Core core
+git -C core checkout 05f1be33c86d98ab379b7f0ae3db455e7782e50f
+git -C core submodule update --init --recursive
+./tools/populate-romfs.sh
+make
+```
+
+## Por que não mudar o `.gitmodules`
+
+O `.gitmodules` aqui é só um registro de origem (de onde vem o
+core e qual branch acompanhar). Sem gitlink na árvore ele não
+faz o checkout baixar nada — e editar o `.gitmodules` às cegas
+não cria o submódulo. Se um dia o repo passar a ser gerenciado
+por git de verdade (clone local com `.git`), aí sim dá para
+registrar o `core` como submódulo e fixar o pin como gitlink;
+até lá, o pin vive no `build.yml`.
 
 ## Nota
 
 Nosso shim só usa APIs de Gen 6/7 do core (PK6/PK7, Sav6/Sav7),
 então as novidades de Gen 8/9 do core não nos afetam — mas um
 core futuro pode mudar uma assinatura que usamos. Se o build
-quebrar após um `git submodule update`, o primeiro suspeito é
-o core ter andado: volte para o hash fixado acima.
+quebrar após uma mudança de pin, o primeiro suspeito é o core
+ter andado: volte para o hash fixado acima.
