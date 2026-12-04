@@ -46,11 +46,19 @@ criptografia de PKM, recálculo de checksum e re-assinatura do save
 (`finishEditing`) e verificação (`checksumsValid`).
 
 Ele **não é copiado** para dentro deste repositório: ele entra como
-**submódulo git** em `core/` (ver `.gitmodules` — aponta para
-https://github.com/FlagBrew/PKSM-Core, branch `master`). Os
-submódulos do próprio core (`memecrypto` e `pcg-cpp`) vêm junto com
-o checkout recursivo. O download acontece no GitHub Actions, nunca
-na máquina de desenvolvimento.
+pasta `core/` (ver `.gitmodules` — aponta para
+https://github.com/FlagBrew/PKSM-Core, branch `master`).
+**Atenção: o repositório NÃO tem um submódulo git de verdade.**
+O upload via interface web do GitHub não cria a entrada `core`
+(gitlink) na árvore — só o arquivo `.gitmodules` existe — então
+o checkout do Actions não baixa nada. Por isso o workflow baixa
+o core com `git clone` no passo "Clonar PKSM-Core" (ver
+`.github/workflows/build.yml`), fixado no commit de
+`docs/pin-core.md`. Os submódulos do próprio core (`memecrypto`
+e `pcg-cpp`) vêm junto com o clone recursivo. O download
+acontece no GitHub Actions; para build local, clone o core
+manualmente para a pasta `core/` antes do `make` (ver a seção
+"Build (GitHub Actions)" abaixo).
 
 Arquitetura da V2:
 
@@ -245,13 +253,14 @@ o app não quebra, mas nada é clonado.
 São 12 arquivos (`personal1`, `personal2`, `personal3`,
 `personal4`, `personal5`, `personal6`, `personal7`, `personal7b`,
 `personal8`, `personal8a`, `personal9`, `personal9a`), que vêm da
-pasta `personals/` do repositório do PKSM-Core (o nosso submódulo
+pasta `personals/` do repositório do PKSM-Core (a nossa pasta
 `core/`). Eles **não ficam no repositório**: o workflow do GitHub
 Actions os copia para `romfs/personal/` antes do `make` (ver
 `.github/workflows/build.yml`) e o `Makefile` empacota o `romfs/`
 no `.3dsx` (`--romfs`) e no `.cia` (`-romfs build/romfs.bin`,
-gerado com `mkromfs3ds`). Localmente, rode
-`./tools/populate-romfs.sh` (precisa do submódulo clonado).
+gerado com `mkromfs3ds`). Localmente, clone o core antes
+(`git clone --recursive https://github.com/FlagBrew/PKSM-Core core`
+na raiz do repo) e rode `./tools/populate-romfs.sh`.
 Detalhes em `romfs/personal/README.md`.
 
 ## Arquivos de idioma (strings do core)
@@ -324,7 +333,8 @@ projeto original (a lista completa está no histórico; os principais):
 ## Referências
 
 - **PKSM-Core** (`FlagBrew/PKSM-Core`, GPL-3.0) — motor de saves
-  desta V2, usado como submódulo git em `core/`. Créditos acima.
+  desta V2, baixado para a pasta `core/` no build (o repo não tem
+  submódulo de verdade — ver `docs/pin-core.md`). Créditos acima.
 - **PKSM** (`FlagBrew/PKSM`, GPL-3.0) — o app completo do FlagBrew.
 - **PKHeX** (`kwsch/PKHeX`, MIT) — referência de offsets, PKM,
   checksums e criptografia (a V1 foi verificada contra ele).
@@ -332,8 +342,11 @@ projeto original (a lista completa está no histórico; os principais):
 
 ## Build (GitHub Actions)
 
-O workflow `.github/workflows/build.yml` faz checkout **recursivo**
-dos submódulos (`core/` = PKSM-Core + `memecrypto` + `pcg-cpp`),
+O workflow `.github/workflows/build.yml` baixa o PKSM-Core com
+`git clone --recursive` no passo "Clonar PKSM-Core" (o repo não
+tem submódulo de verdade — o upload web não cria gitlink; o pin
+é o hash nesse passo, ver `docs/pin-core.md`), verifica os
+arquivos (`core/` = PKSM-Core + `memecrypto` + `pcg-cpp`),
 copia os dados `personal` do core para `romfs/personal/` **antes**
 do `make`, compila com `devkitpro/devkitarm` (`make` gera `.3dsx` +
 `.smdh`, com o `romfs/` embutido), faz o `.cia` com `bannertool` +
@@ -343,26 +356,30 @@ o artefato `PokemonSaveEditor` com os 3 arquivos. `bannertool` e
 `makerom` ficam em cache entre builds (`actions/cache`, pasta
 `tools/bin/`).
 
-### Fixando o submódulo PKSM-Core
+### Fixando o PKSM-Core
 
-O submódulo `core/` acompanha a branch `master` do PKSM-Core
-(ver `.gitmodules`). Depois do primeiro build verde, fixe-o no
-commit verificado em `docs/pin-core.md` (candidato:
-`05f1be33c86d98ab379b7f0ae3db455e7782e50f`, "clang-format",
-2026-09-06) — o procedimento completo está nesse arquivo. O pin
-é um gitlink e só pode ser registrado com o submódulo clonado;
-não altere o `.gitmodules` às cegas.
+O core **não é um submódulo de verdade** neste repositório (o
+upload web não cria gitlink — ver `docs/pin-core.md`). O pin é
+o hash no passo "Clonar PKSM-Core" do workflow
+(`.github/workflows/build.yml`): atualmente
+`05f1be33c86d98ab379b7f0ae3db455e7782e50f` ("clang-format",
+2026-09-06), o commit verificado em `docs/pin-core.md`. Para
+mudar o pin, edite o hash nesse passo do workflow. Não altere
+o `.gitmodules` às cegas — ele é só um registro de origem.
 
-Para clonar localmente com os submódulos:
+Para build local, clone o core manualmente para a pasta `core/`:
 
 ```
-git clone --recursive <url-do-repo>
+git clone --recursive https://github.com/FlagBrew/PKSM-Core core
+git -C core checkout 05f1be33c86d98ab379b7f0ae3db455e7782e50f
+./tools/populate-romfs.sh
+make
 ```
 
 ## Arquivos
 
 ```
-.gitmodules              (submodulo core/ -> FlagBrew/PKSM-Core)
+.gitmodules              (registro de origem do core/ -> FlagBrew/PKSM-Core; NAO e submodulo de verdade)
 .gitignore               (build/, artefatos, personal*, tools/bin/)
 LICENSE                  (GPL-3.0)
 Makefile                 (build 3DS; compila o core + o shim C++; ROMFS := romfs)
