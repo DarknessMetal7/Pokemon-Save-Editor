@@ -11,13 +11,30 @@ jobs:
     container:
       image: devkitpro/devkitarm:latest
     steps:
-      # V2: checkout RECURSIVO — baixa o submodulo core/ (PKSM-Core)
-      # e os submodulos dele (memecrypto, pcg-cpp). Sem isso o
-      # make falha (faltam os fontes do core). O download acontece
-      # aqui no Actions, nunca na maquina de desenvolvimento.
+      # Checkout simples: o repo NAO tem submodulo de verdade.
+      # O .gitmodules existe, mas a arvore nao tem a entrada `core`
+      # (gitlink, modo 160000) — o upload via interface web do
+      # GitHub nao cria submodulos — entao `submodules: recursive`
+      # nao baixa nada. O passo "Clonar PKSM-Core" abaixo faz o
+      # download. (O `submodules: recursive` foi mantido; sem
+      # gitlink na arvore ele nao faz nada.)
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      # O repo nao tem submodulo de verdade (ver comentario acima):
+      # o CI baixa o core com git clone, fixado no commit verificado
+      # em docs/pin-core.md. O --recursive traz os submodulos do
+      # core (memecrypto, pcg-cpp) e o `submodule update` os alinha
+      # com o commit fixado (o clone traz os do master).
+      - name: Clonar PKSM-Core
+        run: |
+          set -e
+          rm -rf core
+          git clone --recursive https://github.com/FlagBrew/PKSM-Core core
+          git -C core checkout 05f1be33c86d98ab379b7f0ae3db455e7782e50f
+          git -C core submodule update --init --recursive
+          git -C core rev-parse HEAD
 
       - name: Verificar submodulos
         run: |
