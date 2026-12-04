@@ -35,8 +35,11 @@
  * pasta strings/ do repositorio do PKSM-Core para romfs:/strings/
  * (pastas por idioma: eng, fre, ger, ita, jpn, kor, spa, chs, cht
  * — nao existe pasta de portugues no core).
- * Opcionais nao definidos: _PKSMCORE_GETLINE_FUNC (usa "getline",
- * que a newlib do devkitARM fornece), _PKSMCORE_DISABLE_THREAD_SAFETY
+ * Opcionais nao definidos: _PKSMCORE_GETLINE_FUNC (usa "getline";
+ * ATENCAO: a newlib do devkitARM so declara o getline() POSIX em
+ * <stdio.h> com _GNU_SOURCE definido — por isso o Makefile define
+ * -D_GNU_SOURCE=1 (mesmo flag do 3ds/Makefile do proprio PKSM);
+ * sem ele o build #9 falhou no template load<T> do core),
  * (o app e single-thread; o padrao com thread_local funciona no 3DS)
  * e _PKSMCORE_EXTRA_LANGUAGES (nao usado). */
 #define _PKSMCORE_LANG_FOLDER "romfs:/strings/"
