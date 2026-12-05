@@ -104,18 +104,101 @@ main.c (interface pt-BR, menus, confirmacoes, .bak, sprites)
   (a pasta personal é obrigatória — ver a seção acima);
   `_PKSMCORE_EXTRA_LANGUAGES` não é usado.
 
-## Jogos suportados
+## Jogos suportados (Gen 1–7)
 
-| Jogo | Title ID | Tamanho do `main` |
-|---|---|---|
-| Pokémon X | 0004000000055D00 | 0x65600 |
-| Pokémon Y | 0004000000055E00 | 0x65600 |
-| Pokémon Omega Ruby | 000400000011C400 | 0x76000 |
-| Pokémon Alpha Sapphire | 000400000011C500 | 0x76000 |
-| Pokémon Sun | 0004000000164800 | 0x6BE00 |
-| Pokémon Moon | 0004000000175E00 | 0x6BE00 |
-| Pokémon Ultra Sun | 00040000001B5000 | 0x6CC00 |
-| Pokémon Ultra Moon | 00040000001B5100 | 0x6CC00 |
+O editor abre saves de **todas as gerações que o 3DS aceita**:
+Virtual Console (GB/GBC), GBA VC (inject), cartucho DS e cartucho
+3DS. O save é reconhecido **pelo conteúdo** (o PKSM-Core decide se
+o arquivo é um save válido e de qual jogo/geração) — o tamanho do
+arquivo e o nome da pasta do Checkpoint são só dicas para exibir o
+nome do jogo, nunca motivo de rejeição. A lista completa de Title
+IDs e códigos está em `docs/deteccao-multigeracao.md`.
+
+| Geração | Jogos | Como obter o save | Tamanho do `main` |
+|---|---|---|---|
+| Gen 1 | Red / Green / Blue / Yellow (VC do 3DS) | Checkpoint (backup do título VC) | 32 KiB |
+| Gen 2 | Gold / Silver / Crystal (VC do 3DS) | Checkpoint (backup do título VC) | 32 KiB (Crystal JPN: a confirmar, 32 ou 64 KiB) |
+| Gen 3 | Ruby / Sapphire / Emerald / FireRed / LeafGreen (GBA VC **inject**) | Checkpoint recente (backup do inject); se não listar, extrair o `.sav` com GodMode9/GBAVCSM | 128 KiB (save 1024kbit) |
+| Gen 4 | Diamond / Pearl / Platinum / HeartGold / SoulSilver (DS) | Checkpoint (backup do cartucho DS) | 512 KiB |
+| Gen 5 | Black / White / Black 2 / White 2 (DS) | Checkpoint (backup do cartucho DS) | 512 KiB |
+| Gen 6 | X / Y (0004000000055D00 / 0004000000055E00), Omega Ruby / Alpha Sapphire (000400000011C400 / 000400000011C500) | Checkpoint | X/Y: 0x65600; ORAS: 0x76000 |
+| Gen 7 | Sun / Moon (0004000000164800 / 0004000000175E00), Ultra Sun / Ultra Moon (00040000001B5000 / 00040000001B5100) | Checkpoint | SM: 0x6BE00; USUM: 0x6CC00 |
+
+### Como pegar o save de VC, DS ou hack ROM via Checkpoint
+
+1. Abra o **Checkpoint** no 3DS, escolha o jogo (título VC, cartucho
+   DS ou jogo 3DS) e faça o backup.
+2. O arquivo se chama **`main`** e fica em
+   `sdmc:/3ds/Checkpoint/saves/<jogo>/<slot>/main` — o editor lista
+   **todo** arquivo `main` nessa pasta, sem filtrar por Title ID.
+3. Para **hack ROMs**: se a hack mantém o formato do save original,
+   o core reconhece normalmente e o editor funciona como num save
+   normal. Se a hack mudou o formato do save, o core não reconhece
+   — ver "Save não reconhecido" abaixo.
+4. Para **GBA VC (inject)**: o Checkpoint precisa ser recente (as
+   versões antigas não suportavam saves de GBA VC). O save precisa
+   ser do tipo **1024kbit (128 KiB)**.
+
+> **GBA VC oficial de Pokémon NÃO existe.** Os jogos de GBA (Ruby,
+> Sapphire, Emerald, FireRed, LeafGreen) nunca foram lançados no
+> Virtual Console do 3DS — o que existe são **injects** (um VC de
+> GBA genérico com a ROM Pokémon injetada, com Title IDs
+> arbitrários). Por isso não há tabela de Title IDs para Gen 3: a
+> identificação é 100% pelo conteúdo do save.
+
+### O que fazer se o save não for reconhecido
+
+Ao abrir, se aparecer **"Save nao reconhecido. Nao editei nada."**,
+o PKSM-Core não entendeu o formato do arquivo (ex.: hack ROM que
+mudou o layout do save, ou um save de Gen 8/9 / LGPE, que o app não
+cobre). **Nada foi editado**: o arquivo em disco continua igual e
+nenhum byte foi escrito. Restaure o backup no Checkpoint e não
+tente forçar — o app nunca adivinha o formato nem escreve às
+cegas. Se o jogo for um inject Gen 3, confira se o save é 1024kbit
+(128 KiB) e se o Checkpoint é recente.
+
+### Dinheiro máximo por geração
+
+| Gerações | Máximo |
+|---|---|
+| Gen 1–5 | 999.999 |
+| Gen 6–7 | 9.999.999 |
+
+O botão SELECT (dinheiro MAX) escreve o cap da geração do save
+carregado e verifica contra esse mesmo cap.
+
+### Ressalvas por geração (Gen 1/2/3)
+
+- **Gen 1:** não tem **shiny** (um build shiny clonado nasce
+  normal), não tem **habilidade**, não tem **nature** e não tem
+  **item segurado** (o byte é o catchRate — o item do build é
+  descartado). IVs viram DVs (IV 31 → DV 15) e EVs viram stat exp.
+  O core não distingue Red/Blue/Yellow — o nome exibido é o do
+  formato ("Pokemon Red").
+- **Gen 2:** não tem **habilidade**; o **shiny vem dos DVs** e a
+  **nature vem da EXP** (o editor calcula a EXP para a nature
+  escolhida — se ela subiria o nível, o build é vitrine naquele
+  nível). Itens precisam de equivalente em Gen 2 (sem equivalente,
+  vitrine). O core distingue Gold/Silver/Crystal (e INT/JPN/KOR).
+- **Gen 3:** **sem habilidade oculta** (slot 2 é vitrine); itens
+  precisam de equivalente em Gen 3; não há data de encontro (o jogo
+  não guarda). O core não distingue Ruby/Sapphire nem
+  FireRed/LeafGreen — os nomes saem combinados ("Pokemon
+  Ruby/Sapphire", "Pokemon FireRed/LeafGreen").
+- **Gen 4:** **habilidade oculta A CONFIRMAR** — até confirmar o
+  que o core devolve para o slot 2 em Gen 4, ela é tratada como
+  vitrine. Evite HMs nas builds Gen 4 (travam transferência futura).
+- **Gen 1–3, físico ou especial:** não existe a divisão por golpe —
+  o que decide é o **tipo** do golpe (Fire, Water, Electric, Grass,
+  Ice, Psychic, Dragon e Dark são especiais; os demais são físicos).
+- **Checksums em Gen 1/2:** o `checksumsValid()` do core verifica
+  pouco nessas gerações (só a soma principal / só o checksum
+  primário), então um save legítimo pode chegar com checksum
+  "inválido" — o app só **avisa** e não recusa; a segurança vem da
+  verificação pós-escrita por releitura + do `.bak`.
+- **Nada disso foi testado num 3DS real nem com saves reais de
+  Gen 1–5** (ver "O que NÃO é verificado / riscos" e
+  `docs/deteccao-multigeracao.md` §7).
 
 ## Requisitos
 
@@ -123,7 +206,9 @@ main.c (interface pt-BR, menus, confirmacoes, .bak, sprites)
   `.3dsx`) ou **FBI** (para instalar o `.cia`).
 - **Checkpoint** instalado: abra o jogo nele e faça o backup do save
   antes de editar. O editor lê o arquivo `main` descriptografado que
-  o Checkpoint cria em `3ds/Checkpoint/saves/`.
+  o Checkpoint cria em `3ds/Checkpoint/saves/` — vale para títulos
+  VC (Gen 1/2), injects GBA VC (Gen 3), cartuchos DS (Gen 4/5) e
+  jogos 3DS (Gen 6/7). Para GBA VC, use um Checkpoint recente.
 
 ## Instalação
 
@@ -163,8 +248,9 @@ main.c (interface pt-BR, menus, confirmacoes, .bak, sprites)
 
 ### Enciclopédia / Ajuda
 - Tópicos: Nature, Ability, Itens segurados, TM e HM, Key Items,
-  Shiny e Pokérus, além da lista completa de TMs (TM01–TM100) e do
-  tópico Sobre / Créditos (música de fundo e como mutar).
+  Shiny e Pokérus, **Gerações (Gen 1–7)**, além da lista completa de
+  TMs (TM01–TM100) e do tópico Sobre / Créditos (música de fundo e
+  como mutar).
 - **D-pad**: rolar — **B**: voltar.
 
 ## Todos os Pokémon + aura vermelha
@@ -182,11 +268,17 @@ Contagens (conferidas contra os CSVs do pacote pksmfull):
 
 | Jogo carregado | Espécies clonáveis | Só de vitrine |
 |---|---|---|
+| Gen 1 (VC GB/GBC) | 151 | 874 |
+| Gen 2 (VC GBC) | 251 | 774 |
+| Gen 3 (GBA VC inject) | 386 | 639 |
+| Gen 4 (DS) | 493 | 532 |
+| Gen 5 (DS) | 649 | 376 |
 | Gen 6 (X/Y, ORAS) | 721 | 304 |
 | Gen 7 (SM/USUM) | 807 | 218 |
 
 - **Formas:** 289 entradas próprias (SELECT alterna espécies/formas).
-  Só **1 forma é clonável: Rotom-Wash** (forma 2, com build próprio).
+  Só **1 forma é clonável: Rotom-Wash** (forma 2, com build próprio —
+  existe a partir de Gen 4).
   As outras 288 são só de vitrine — incluindo Landorus-Therian, cuja
   entrada de espécie #645 **já é** a forma Therian (por isso não há
   entrada de forma separada para ela).
@@ -245,10 +337,14 @@ legais para o Pokémon e o jogo carregado**:
   posteriores aparecem em vermelho com "(vitrine)" e **não podem ser
   escolhidos**.
 - **Habilidade:** só as habilidades possíveis do Pokémon (hab1, hab2
-  e oculta); formas só têm a habilidade do próprio build.
-- **Nature:** as 25 existentes, todas selecionáveis.
+  e oculta) **e legais na geração do save** (a oculta não existe em
+  Gen 3/4; em Gen 1/2 o campo nem aparece — não há habilidade nesses
+  jogos). Formas só têm a habilidade do próprio build.
+- **Nature:** as 25 existentes, todas selecionáveis (só em Gen 3+ —
+  em Gen 1/2 não há nature: em Gen 2 ela vem da EXP).
 - **Item:** só itens existentes no jogo carregado (62 itens editáveis,
-  todos de Gen 6 e Gen 7), mais "Nenhum".
+  filtrados por geração), mais "Nenhum". Em Gen 1 o campo nem aparece
+  (não há item segurado).
 
 As edições valem **só para a sessão** (o build original não é
 alterado nas tabelas): **B** volta aos detalhes mantendo as edições,
@@ -515,6 +611,15 @@ que é obrigatória; ver a seção acima.)
   assinaturas e regras do Makefile foram revisados à mão contra a
   documentação do core — o primeiro build no Actions é o teste
   real dessa integração.
+- **Nenhum clone real em Gen 1/2/3/4/5.** Os ramos Gen 1/2/4/5 do
+  shim foram adaptados do Pokémon Cloner (também nunca testado em
+  3DS real) e o ramo Gen 3 é novo e nunca rodou. Protocolo de
+  teste por geração/jogo: save descartável, um build simples na
+  caixa, restore no Checkpoint, abrir o jogo e conferir — só depois
+  repetir no save principal. Ver `docs/deteccao-multigeracao.md`
+  §7 para a lista completa do que não foi validado (tamanho do
+  `main` DS, Crystal JPN 32 vs 64 KiB, tabelas Personal Gen 3,
+  habilidade oculta em Gen 4, `.bak` ao lado do `main`).
 - O local de encontro (`MetLocation`) do Pokémon clonado é 0
   (desconhecido), como na V1.
 - Nome do treinador: só caracteres ASCII são copiados para o clone;
@@ -544,20 +649,28 @@ selecionado nem clonado**.
 Como a segurança funciona, passo a passo:
 
 1. **Detectar o jogo antes de escrever.** Ao carregar o save, o app
-   identifica o jogo/versão/região pela pasta do Checkpoint (Title
-   ID) e pelo tamanho do arquivo `main`. Sem jogo identificado, o
-   clone é bloqueado. A lista, os golpes, as habilidades e os itens
-   oferecidos dependem desse jogo — a lição do Tomodachi vale aqui:
-   conteúdo errado para o jogo ou a região corrompe o save, então o
-   app **não oferece nada fora do jogo carregado**.
+   identifica o jogo/versão/geração **pelo conteúdo, via PKSM-Core**
+   (o core decide se o arquivo é um save válido e de qual jogo). A
+   pasta do Checkpoint (Title ID) e o tamanho do arquivo `main` são
+   só dicas para exibir o nome antes de abrir. **Sem reconhecimento
+   do core, o clone é bloqueado** — inclusive para pastas sem Title
+   ID conhecido (injects Gen 3 e hack ROMs com formato original
+   passam, porque o core validou o save ao abrir). A lista, os
+   golpes, as habilidades e os itens oferecidos dependem desse jogo
+   — a lição do Tomodachi vale aqui: conteúdo errado para o jogo ou
+   a região corrompe o save, então o app **não oferece nada fora do
+   jogo carregado**.
 2. **Só conteúdo legal naquele jogo.** Os builds vêm das tabelas
    geradas a partir dos dados oficiais (veekun/PokeAPI + tabelas
    Personal do próprio jogo, via PKSM-Core): só golpes que o Pokémon
    aprende de verdade, só habilidades possíveis, só itens do jogo.
    A edição só deixa escolher entre essas opções legais.
 3. **Trava de vitrine.** Antes de qualquer backup ou escrita, o
-   clone verifica se o build é showcase no jogo atual e recusa sem
-   escrever nada.
+   clone verifica se o build é showcase na geração atual
+   (`build_legal_em_gen()`) e recusa sem escrever nada — e depois
+   roda o **gate do PKSM-Core** (`pksmcore_gate_build()`), que
+   valida espécie, golpes, forma, habilidade, item e bola com as
+   tabelas do próprio core e devolve o motivo exato da recusa.
 4. **Backup antes de escrever.** Antes de qualquer edição o app
    copia o save para `main.bak` na mesma pasta. Se o backup falhar,
    **nada é editado**.
@@ -670,7 +783,7 @@ source/savefile.h/.c     (leitura/escrita do "main", edicoes, backup .bak)
 source/listas_full.h/.c  (tabelas completas: 1025 especies, 289 formas, learnsets, itens, habilidades — geradas)
 source/listas.h/.c       (listas antigas 30+30 — LEGADO, sem uso; as listas atuais sao listas_full.*)
 source/audio.h/.c + source/minimp3.h (musica de fundo: NDSP + decodificador minimp3)
-source/enciclopedia.h    (textos de ajuda em pt-BR + tabela TM01-TM100)
+source/enciclopedia.h    (textos de ajuda em pt-BR + tabela TM01-TM100, inclui o tópico Gerações Gen 1-7)
 tools/download_sprites.py (baixa os sprites p/ sdmc:/3ds/PokemonSaveEditor/sprites/; --dex all = 1025)
 tools/check_sintaxe.sh   (gcc -fsyntax-only com stubs + check_sprites.py)
 tools/check_sprites.py   (confere sprite <-> especie e a logica de backup/clone)
