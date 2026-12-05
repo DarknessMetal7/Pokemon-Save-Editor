@@ -35,12 +35,26 @@
  * pasta strings/ do repositorio do PKSM-Core para romfs:/strings/
  * (pastas por idioma: eng, fre, ger, ita, jpn, kor, spa, chs, cht
  * — nao existe pasta de portugues no core).
- * Opcionais nao definidos: _PKSMCORE_GETLINE_FUNC (usa "getline";
- * ATENCAO: a newlib do devkitARM so declara o getline() POSIX em
- * <stdio.h> com _GNU_SOURCE definido — por isso o Makefile define
- * -D_GNU_SOURCE=1 (mesmo flag do 3ds/Makefile do proprio PKSM);
- * sem ele o build #9 falhou no template load<T> do core),
+ * _PKSMCORE_GETLINE_FUNC: definido abaixo como "__getline" (ver
+ * comentario apos este bloco). Opcionais nao definidos:
  * (o app e single-thread; o padrao com thread_local funciona no 3DS)
  * e _PKSMCORE_EXTRA_LANGUAGES (nao usado). */
 #define _PKSMCORE_LANG_FOLDER "romfs:/strings/"
 #define _PKSMCORE_PERSONAL_FOLDER "romfs:/personal/"
+
+/* Build #11 (run 47448987210): o -D_GNU_SOURCE=1 do Makefile NAO
+ * resolveu o erro do template load<T> do core
+ * (core/source/i18n/i18n_internal.hpp, macro _PKSMCORE_GETLINE_FUNC):
+ * o "getline" padrao nao e declarado no TU mesmo com o flag. O
+ * proprio PKSM contorna isso definindo a macro como "__getline"
+ * (o simbolo interno da newlib — a getline.c da newlib implementa
+ * __getline, que chama __getdelim) no 3ds/include/PKSMCORE_CONFIG.h
+ * dele. O core respeita a definicao: i18n_internal.hpp inclui este
+ * arquivo antes do #define padrao da macro. Sem isto, o GCC 14 do
+ * devkitARM rejeita o template ("there are no arguments to
+ * 'getline' that depend on a template parameter [-Wtemplate-body]").
+ * O -D_GNU_SOURCE=1 continua no Makefile (o PKSM tambem o define)
+ * para as demais funcoes POSIX do core. */
+#ifndef _PKSMCORE_GETLINE_FUNC
+#define _PKSMCORE_GETLINE_FUNC __getline
+#endif
