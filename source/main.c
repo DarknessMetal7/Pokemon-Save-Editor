@@ -4,7 +4,10 @@
 #pragma GCC diagnostic ignored "-Wint-conversion"
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #pragma GCC diagnostic ignored "-Wunused-variable"
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wparentheses"
 #include <3ds.h>
+#include <citro2d.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +18,7 @@
 #include "savefile.h"
 #include "listas.h"
 #include "enciclopedia.h"
+#include "sprite.h"
 
 /* Pokemon Save Editor V2 (PKSM-Core) - por Darkness Metal
  * Editor de saves de Pokemon X/Y, ORAS e Sun/Moon/USUM no 3DS.
@@ -24,18 +28,36 @@
  * e o PKSM-Core do FlagBrew (GPL-3.0): a cada edicao ele re-cripto-
  * grafa os PKMs, recalcula os checksums de TODOS os blocos e
  * re-assina o save (Gen 7), e o app verifica os checksums antes
- * de confirmar. Se o jogo recusar o save, restaure o .bak (Y). */
+ * de confirmar. Se o jogo recusar o save, restaure o .bak (Y).
+ *
+ * Interface grafica (citro2d) com SPRITES: a tela de cima mostra o
+ * sprite do Pokemon selecionado (lista, detalhes do clone, time),
+ * carregado do cartao SD sob demanda (ver source/sprite.c). Sem o
+ * arquivo no SD, aparece um placeholder e tudo continua em texto.
+ * A logica de save/clone/backup/checksum e a mesma da V2 de console:
+ * so a forma de desenhar mudou (antes era PrintConsole). */
 
-#define COL_RESET   "\x1b[0m"
-#define COL_RED     "\x1b[31;1m"
-#define COL_GREEN   "\x1b[32;1m"
-#define COL_YELLOW  "\x1b[33;1m"
-#define COL_MAGENTA "\x1b[35;1m"
-#define COL_CYAN    "\x1b[36;1m"
-#define COL_WHITE   "\x1b[37;1m"
-#define COL_GRAY    "\x1b[90m"
+/* Cores citro2d (RGBA). Fundo escuro, como o Comparator. */
+#define COL_BG      C2D_Color32(0x0A, 0x10, 0x1C, 0xFF)
+#define COL_PANEL   C2D_Color32(0x00, 0x00, 0x00, 0x8C)
+#define COL_RED     C2D_Color32(0xFF, 0x55, 0x55, 0xFF)
+#define COL_GREEN   C2D_Color32(0x33, 0xDD, 0x66, 0xFF)
+#define COL_YELLOW  C2D_Color32(0xFF, 0xD9, 0x4D, 0xFF)
+#define COL_MAGENTA C2D_Color32(0xFF, 0x66, 0xFF, 0xFF)
+#define COL_CYAN    C2D_Color32(0x4D, 0xD9, 0xFF, 0xFF)
+#define COL_WHITE   C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF)
+#define COL_GRAY    C2D_Color32(0xB0, 0xB8, 0xC8, 0xFF)
 #define COL_DARK    COL_MAGENTA
 #define COL_BALL    COL_YELLOW
+
+/* Layout: texto citro2d em escala 0.5 (~6.4 px por caractere, 13 px
+ * por linha na tela de cima, 15 px na de baixo — mesmo padrao do
+ * Pokemon Comparator). Tela de cima: 400x240 (62 colunas, 18 linhas).
+ * Tela de baixo: 320x240 (49 colunas, 16 linhas). */
+#define TOP_STEP 13
+#define BOT_STEP 15
+#define AJUDA_PAGE_LINES 14
+#define SAVE_ROWS 13
 
 #define MAX_SAVES 20
 #define MAX_PATH 512
@@ -61,6 +83,7 @@ static int saveCount = 0;
 static int screen = SCR_MENU;
 static int menuSel = 0;
 static int saveSel = 0;
+static int saveScroll = 0; /* janela de rolagem da lista de saves */
 static int partySel = 0;
 static int listType = 0; /* 0 = competitivo, 1 = historia */
 static int listSel = 0;
@@ -73,10 +96,19 @@ static int needConfirm = 0;
 static int confirmKind = CONF_NONE;
 static int clonePending = 0; /* 1 = veio da lista de builds, falta escolher o save */
 static char msg[160] = "";
-static char msgColor[16] = "\x1b[32;1m";
+/* Sem inicializador estatico: C2D_Color32 nao e expressao constante
+ * (o mesmo erro do build #5 do Tomodachi) — o valor inicial e dado
+ * no main(), antes do primeiro drawUI(). */
+static u32 msgColor;
 static int needRedraw = 1;
-static PrintConsole* topConsole = NULL;
-static PrintConsole* botConsole = NULL;
+static C3D_RenderTarget* topTarget = NULL;
+static C3D_RenderTarget* botTarget = NULL;
+static C2D_TextBuf textBuf = NULL;
+
+/* Cache de sprite: no maximo 1 textura viva (o sprite atual). */
+static Sprite curSprite;
+static u16 curSpriteDex = 0;
+static int curSpriteLoaded = 0;
 
 /* Save carregado na memoria (buf do arquivo "main"). */
 static u8* curBuf = NULL;
@@ -87,41 +119,14 @@ static int curSaveIdx = -1;
 static PartyPkm curParty[6];
 static int curPartyCount = 0;
 
-static void setMsg(const char* m, const char* color) {
+static void setMsg(const char* m, u32 color) {
     snprintf(msg, sizeof(msg), "%s", m);
-    snprintf(msgColor, sizeof(msgColor), "%s", color);
+    msgColor = color;
     needRedraw = 1;
 }
 static void truncLine(char* dst, const char* src, int max) {
     if ((int)strlen(src) <= max) { strcpy(dst, src); return; }
     strncpy(dst, src, max - 3); dst[max - 3] = '\0'; strcat(dst, "...");
-}
-
-/* Imprime texto com quebra de linha por palavras (max colunas). */
-static void printWrapped(const char* text, int maxCol) {
-    char line[128];
-    int li = 0, i = 0, lastSpace = -1, lastSpaceLi = 0;
-    if (!text) return;
-    while (text[i]) {
-        char c = text[i];
-        if (c == '\n') {
-            line[li] = '\0'; printf("%s\n", line); li = 0; lastSpace = -1; i++; continue;
-        }
-        if (li >= maxCol) {
-            if (lastSpace >= 0) {
-                line[lastSpace] = '\0'; printf("%s\n", line);
-                /* move o resto para o comeco */
-                int j, k = 0;
-                for (j = lastSpace + 1; j < li; j++) line[k++] = line[j];
-                li = k; lastSpace = -1;
-            } else {
-                line[li] = '\0'; printf("%s\n", line); li = 0; lastSpace = -1;
-            }
-        }
-        if (c == ' ') { lastSpace = li; }
-        line[li++] = c; i++;
-    }
-    if (li > 0) { line[li] = '\0'; printf("%s\n", line); }
 }
 
 /* Conta as linhas de um texto com \n (para rolagem da ajuda). */
@@ -131,8 +136,58 @@ static int countLines(const char* text) {
     for (i = 0; text[i]; i++) if (text[i] == '\n') n++;
     return n;
 }
-/* Imprime as linhas [from, from+count) de um texto com \n. */
-static void printLinesFrom(const char* text, int from, int count) {
+
+/* ---------- desenho (citro2d) ---------- */
+
+static void drawTextLine(float x, float y, const char* text, u32 color) {
+    C2D_Text t;
+    if (textBuf == NULL || text == NULL || text[0] == '\0') return;
+    C2D_TextBufClear(textBuf);
+    C2D_TextParse(&t, textBuf, text);
+    C2D_TextOptimize(&t);
+    C2D_DrawText(&t, C2D_WithColor, x, y, 0.5f, 0.5f, 0.5f, color);
+}
+
+/* Escreve `texto` quebrado em linhas de no maximo `maxChars`
+ * caracteres (quebra em espacos), a partir de (x, y), avancando y
+ * por `step`. Retorna a proxima y livre. */
+static float escrever_quebrado(const char* texto, float x, float y, int maxChars, u32 cor, float step) {
+    char linha[96];
+    int li = 0;
+    const char* p;
+    if (texto == NULL) return y;
+    p = texto;
+    while (*p != '\0') {
+        const char* w;
+        int wl;
+        while (*p == ' ') p++;
+        if (*p == '\0') break;
+        w = p;
+        while (*p != '\0' && *p != ' ') p++;
+        wl = (int)(p - w);
+        if (li > 0 && li + 1 + wl > maxChars) {
+            linha[li] = '\0';
+            drawTextLine(x, y, linha, cor);
+            y += step;
+            li = 0;
+        }
+        if (li > 0) linha[li++] = ' ';
+        if (li + wl >= (int)sizeof(linha)) wl = (int)sizeof(linha) - li - 1;
+        if (wl > 0) {
+            memcpy(linha + li, w, (size_t)wl);
+            li += wl;
+        }
+    }
+    if (li > 0) {
+        linha[li] = '\0';
+        drawTextLine(x, y, linha, cor);
+        y += step;
+    }
+    return y;
+}
+
+/* Desenha as linhas [from, from+count) de um texto com \n. */
+static void drawLinesFrom(const char* text, int from, int count, float x, float y) {
     int line = 0, i = 0, shown = 0;
     char buf[128]; int bi = 0;
     if (!text) return;
@@ -140,11 +195,72 @@ static void printLinesFrom(const char* text, int from, int count) {
         char c = text[i++];
         if (c == '\n' || c == '\0') {
             buf[bi] = '\0';
-            if (line >= from) { printf("%s\n", buf); shown++; }
+            if (line >= from) { drawTextLine(x, y, buf, COL_WHITE); y += (float)TOP_STEP; shown++; }
             line++; bi = 0;
         } else if (bi < 120) buf[bi++] = c;
     }
-    if (bi > 0 && shown < count && line >= from) { buf[bi] = '\0'; printf("%s\n", buf); }
+    if (bi > 0 && shown < count && line >= from) { buf[bi] = '\0'; drawTextLine(x, y, buf, COL_WHITE); }
+}
+
+static const BuildPokemon* curBuild(void) {
+    if (listType == 0) {
+        if (listSel < 0 || listSel >= LISTA_COMPETITIVO_COUNT) return NULL;
+        return &LISTA_COMPETITIVO[listSel];
+    }
+    if (listSel < 0 || listSel >= LISTA_HISTORIA_COUNT) return NULL;
+    return &LISTA_HISTORIA[listSel];
+}
+
+/* Dex do sprite a mostrar na tela atual (0 = nenhum sprite).
+ * Formas usam o sprite da especie base (ver sprite.c). */
+static u16 spriteDexAtual(void) {
+    const BuildPokemon* b;
+    switch (screen) {
+    case SCR_LIST:
+    case SCR_BUILD:
+    case SCR_CLONE_DEST:
+    case SCR_CLONE_SLOT:
+        b = curBuild();
+        return b ? b->species : 0;
+    case SCR_PARTY:
+        if (!curBuf || partySel < 0 || partySel >= 6) return 0;
+        return curParty[partySel].empty ? 0 : curParty[partySel].species;
+    default:
+        return 0;
+    }
+}
+
+/* Cache de 1 sprite: recarrega so quando o dex muda. dex 0 = sem
+ * sprite (libera o atual). Um dex sem arquivo no SD fica em cache
+ * como "ausente" (ok = 0) para nao reabrir o arquivo a cada frame —
+ * o desenho mostra o placeholder nesse caso. */
+static void ensureSprite(u16 dex) {
+    if (dex == 0) {
+        if (curSpriteLoaded) { sprite_liberar(&curSprite); curSpriteLoaded = 0; curSpriteDex = 0; }
+        return;
+    }
+    if (curSpriteLoaded && dex == curSpriteDex) return;
+    sprite_liberar(&curSprite);
+    curSpriteDex = dex;
+    curSpriteLoaded = 1;
+    sprite_carregar(dex, &curSprite);
+}
+
+/* Desenha o sprite atual (px x px) em (x, y), ou um placeholder
+ * (bola + "?") quando nao ha sprite. */
+static void drawSpriteOuPlaceholder(float x, float y, float px) {
+    float cx = x + px / 2.0f;
+    float cy = y + px / 2.0f;
+    float scale;
+    if (curSprite.ok && curSprite.img.tex != NULL && curSprite.img.subtex != NULL) {
+        scale = px / curSprite.img.subtex->width;
+        C2D_DrawImageAt(curSprite.img, x, y, 0.5f, NULL, scale, scale);
+    } else {
+        float r = px / 2.0f;
+        C2D_DrawCircleSolid(cx, cy, 0.4f, r, C2D_Color32(0x28, 0x3C, 0x5A, 0xFF));
+        C2D_DrawCircleSolid(cx, cy, 0.45f, r * 0.8f, C2D_Color32(0x0A, 0x10, 0x1C, 0xFF));
+        drawTextLine(cx - 3.0f, cy + 5.0f, "?", COL_WHITE);
+    }
 }
 
 static void freeCurSave(void) {
@@ -409,27 +525,18 @@ static int doClone(const BuildPokemon* b, int dest, int slot) {
     return 0;
 }
 
-/* ---------- TELAS ---------- */
-
-static const BuildPokemon* curBuild(void) {
-    if (listType == 0) {
-        if (listSel < 0 || listSel >= LISTA_COMPETITIVO_COUNT) return NULL;
-        return &LISTA_COMPETITIVO[listSel];
-    }
-    if (listSel < 0 || listSel >= LISTA_HISTORIA_COUNT) return NULL;
-    return &LISTA_HISTORIA[listSel];
-}
+/* ---------- TELAS (citro2d) ---------- */
 
 static void drawTop(void) {
     int i;
-    if (topConsole) consoleSelect(topConsole);
-    printf("%s", "\x1b[2J");
+    char buf[192];
+    /* Separador da tela de cima (62 colunas). */
+    const char* sep = "--------------------------------------------------------------";
     switch (screen) {
     case SCR_MENU:
-        printf("%s", COL_DARK); printf("%s", "Pokemon Save Editor V2\n");
-        printf("%s", COL_GRAY); printf("%s", "por Darkness Metal\n");
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
-        printf("%s", COL_WHITE);
+        drawTextLine(8.0f, 6.0f, "Pokemon Save Editor V2", COL_DARK);
+        drawTextLine(8.0f, 19.0f, "por Darkness Metal", COL_GRAY);
+        drawTextLine(8.0f, 32.0f, sep, COL_GRAY);
         {
             const char* items[] = {
                 "Meus Saves (editar time e dinheiro)",
@@ -438,103 +545,135 @@ static void drawTop(void) {
                 "Enciclopedia / Ajuda"
             };
             for (i = 0; i < 4; i++) {
-                if (i == menuSel) printf("%s> %s\n", COL_GREEN, items[i]);
-                else printf("%s  %s\n", COL_WHITE, items[i]);
+                snprintf(buf, sizeof(buf), "%s %s", (i == menuSel) ? ">" : " ", items[i]);
+                drawTextLine(8.0f, 45.0f + (float)i * (float)TOP_STEP, buf,
+                             (i == menuSel) ? COL_GREEN : COL_WHITE);
             }
         }
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
-        printf("%s", COL_YELLOW); printf("%s", "X/Y, ORAS, Sun/Moon, Ultra Sun/Moon\n");
-        printf("%s", COL_WHITE); printf("%s", "Saves do Checkpoint (arquivo \"main\").\n");
+        drawTextLine(8.0f, 97.0f, sep, COL_GRAY);
+        drawTextLine(8.0f, 110.0f, "X/Y, ORAS, Sun/Moon, Ultra Sun/Moon", COL_YELLOW);
+        drawTextLine(8.0f, 123.0f, "Saves do Checkpoint (arquivo \"main\").", COL_WHITE);
         if (curBuf && curGame) {
-            printf("%s", COL_GREEN); printf("%s", "Save carregado: %s\n", curGame->name);
-            printf("%s", COL_WHITE); printf("%s", "Treinador: %s\n", curParty[0].empty ? "?" : curParty[0].ot_name);
+            snprintf(buf, sizeof(buf), "Save carregado: %s", curGame->name);
+            truncLine(buf, buf, 60);
+            drawTextLine(8.0f, 136.0f, buf, COL_GREEN);
+            snprintf(buf, sizeof(buf), "Treinador: %s", curParty[0].empty ? "?" : curParty[0].ot_name);
+            truncLine(buf, buf, 60);
+            drawTextLine(8.0f, 149.0f, buf, COL_WHITE);
         } else {
-            printf("%s", COL_GRAY); printf("%s", "Nenhum save carregado.\n");
+            drawTextLine(8.0f, 136.0f, "Nenhum save carregado.", COL_GRAY);
         }
         break;
     case SCR_SAVES:
-        printf("%s", COL_DARK); printf("%s", "MEUS SAVES\n");
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
+        drawTextLine(8.0f, 6.0f, "MEUS SAVES", COL_DARK);
+        drawTextLine(8.0f, 19.0f, sep, COL_GRAY);
         if (saveCount == 0) {
-            printf("%s", COL_RED); printf("%s", "NENHUM SAVE ACHADO!\n");
-            printf("%s", COL_WHITE);
-            printf("%s", "1. Abra o Checkpoint no 3DS\n");
-            printf("%s", "2. Faca backup do jogo Pokemon\n");
-            printf("%s", "3. Aperte X pra atualizar\n");
+            drawTextLine(8.0f, 32.0f, "NENHUM SAVE ACHADO!", COL_RED);
+            drawTextLine(8.0f, 45.0f, "1. Abra o Checkpoint no 3DS", COL_WHITE);
+            drawTextLine(8.0f, 58.0f, "2. Faca backup do jogo Pokemon", COL_WHITE);
+            drawTextLine(8.0f, 71.0f, "3. Aperte X pra atualizar", COL_WHITE);
         } else {
-            for (i = 0; i < saveCount; i++) {
+            int end;
+            if (saveSel < saveScroll) saveScroll = saveSel;
+            if (saveSel >= saveScroll + SAVE_ROWS) saveScroll = saveSel - SAVE_ROWS + 1;
+            if (saveCount <= SAVE_ROWS) saveScroll = 0;
+            else if (saveScroll > saveCount - SAVE_ROWS) saveScroll = saveCount - SAVE_ROWS;
+            if (saveScroll < 0) saveScroll = 0;
+            end = saveScroll + SAVE_ROWS;
+            if (end > saveCount) end = saveCount;
+            for (i = saveScroll; i < end; i++) {
                 SaveEntry* s = &saves[i];
-                char nameT[48]; truncLine(nameT, s->name, 44);
-                if (i == saveSel) printf("%s> ", COL_GREEN); else printf("%s  ", COL_WHITE);
-                printf("%s\n", nameT);
-                printf("%s", COL_CYAN);
-                printf("%s", "   ");
-                if (s->game) printf("%s", s->game->name);
-                else printf("%s", "Jogo desconhecido");
-                printf(" - %ld KB", (long)(s->size / 1024));
-                if (!s->versionKnown) printf("%s", COL_RED), printf(" (versao?)");
-                printf("\n");
+                char nameT[48];
+                truncLine(nameT, s->name, 40);
+                snprintf(buf, sizeof(buf), "%s %s - %s - %ld KB%s",
+                         (i == saveSel) ? ">" : " ", nameT,
+                         s->game ? s->game->name : "Jogo desconhecido",
+                         (long)(s->size / 1024),
+                         s->versionKnown ? "" : " (versao?)");
+                truncLine(buf, buf, 60);
+                drawTextLine(8.0f, 32.0f + (float)(i - saveScroll) * (float)TOP_STEP, buf,
+                             (i == saveSel) ? COL_GREEN : COL_WHITE);
             }
+            if (saveCount > SAVE_ROWS)
+                snprintf(buf, sizeof(buf), "Mostrando %d-%d de %d saves", saveScroll + 1, end, saveCount);
+            else
+                snprintf(buf, sizeof(buf), "%d save(s) achado(s)", saveCount);
+            drawTextLine(8.0f, 207.0f, buf, COL_GRAY);
         }
         break;
     case SCR_PARTY:
         if (!curBuf || !curGame) {
-            printf("%s", COL_RED); printf("%s", "Nenhum save carregado.\n");
+            drawTextLine(8.0f, 6.0f, "Nenhum save carregado.", COL_RED);
             break;
         }
-        printf("%s", COL_DARK); printf("%s", "TIME - %s\n", curGame->name);
-        printf("%s", COL_WHITE); printf("%s", "Treinador: %s\n", curParty[0].empty ? "?" : curParty[0].ot_name);
-        printf("%s", COL_YELLOW); printf("%s", "Dinheiro: %u / 9.999.999\n", (unsigned)savefile_money(curBuf, curGame));
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
+        snprintf(buf, sizeof(buf), "TIME - %s", curGame->name);
+        truncLine(buf, buf, 44);
+        drawTextLine(8.0f, 6.0f, buf, COL_DARK);
+        snprintf(buf, sizeof(buf), "Treinador: %s", curParty[0].empty ? "?" : curParty[0].ot_name);
+        drawTextLine(8.0f, 19.0f, buf, COL_WHITE);
+        snprintf(buf, sizeof(buf), "Dinheiro: %u / 9.999.999", (unsigned)savefile_money(curBuf, curGame));
+        drawTextLine(8.0f, 32.0f, buf, COL_YELLOW);
         for (i = 0; i < 6; i++) {
-            if (i == partySel) printf("%s> ", COL_GREEN); else printf("%s  ", COL_WHITE);
+            float y1 = 48.0f + (float)i * 2.0f * (float)TOP_STEP;
             if (curParty[i].empty) {
-                printf("%s", COL_GRAY); printf("Slot %d: (vazio)\n", i + 1);
+                snprintf(buf, sizeof(buf), "%s Slot %d: (vazio)", (i == partySel) ? ">" : " ", i + 1);
+                drawTextLine(8.0f, y1, buf, (i == partySel) ? COL_GREEN : COL_GRAY);
             } else {
-                printf("[%d] %s  Nv %d%s\n", i + 1,
+                char l2[128];
+                snprintf(buf, sizeof(buf), "%s [%d] %s  Nv %d%s", (i == partySel) ? ">" : " ", i + 1,
                        pokemon_get_name(curParty[i].species),
                        curParty[i].level,
                        curParty[i].shiny ? " SHINY!" : "");
-                printf("%s", COL_CYAN);
-                printf("     Nature: %s | %s, %s, %s, %s\n",
+                truncLine(buf, buf, 46);
+                drawTextLine(8.0f, y1, buf, (i == partySel) ? COL_GREEN : COL_WHITE);
+                snprintf(l2, sizeof(l2), "     Nature: %s | %s, %s, %s, %s",
                        nature_get_name(curParty[i].nature),
                        move_get_name(curParty[i].moves[0]),
                        move_get_name(curParty[i].moves[1]),
                        move_get_name(curParty[i].moves[2]),
                        move_get_name(curParty[i].moves[3]));
+                truncLine(l2, l2, 46);
+                drawTextLine(8.0f, y1 + (float)TOP_STEP, l2, COL_CYAN);
             }
         }
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
-        printf("%s", COL_YELLOW); printf("%s", "Aviso: o PKSM-Core recalcula checksums e\nre-assina o save a cada edicao.\nSe o jogo recusar o save, aperte Y p/ restaurar o .bak.\n");
+        drawTextLine(8.0f, 210.0f, "Aviso: o PKSM-Core recalcula checksums e re-assina", COL_YELLOW);
+        drawTextLine(8.0f, 223.0f, "o save a cada edicao. Se recusar, Y restaura o .bak.", COL_YELLOW);
+        drawSpriteOuPlaceholder(300.0f, 6.0f, 88.0f);
         break;
     case SCR_LIST:
-        printf("%s", COL_DARK);
-        if (listType == 0) printf("%s", "LISTA COMPETITIVO\n");
-        else printf("%s", "LISTA HISTORIA / POS-GAME\n");
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
+        drawTextLine(8.0f, 6.0f, (listType == 0) ? "LISTA COMPETITIVO" : "LISTA HISTORIA / POS-GAME", COL_DARK);
+        drawTextLine(8.0f, 19.0f, sep, COL_GRAY);
         {
             int count = (listType == 0) ? LISTA_COMPETITIVO_COUNT : LISTA_HISTORIA_COUNT;
             int page = listSel / 10, start = page * 10, end = start + 10;
             if (end > count) end = count;
-            printf("%s", COL_WHITE); printf("Pagina %d/%d  (%d builds)\n", page + 1, (count + 9) / 10, count);
+            snprintf(buf, sizeof(buf), "Pagina %d/%d  (%d builds)", page + 1, (count + 9) / 10, count);
+            drawTextLine(8.0f, 32.0f, buf, COL_WHITE);
             for (i = start; i < end; i++) {
                 const BuildPokemon* b = (listType == 0) ? &LISTA_COMPETITIVO[i] : &LISTA_HISTORIA[i];
-                if (i == listSel) printf("%s> ", COL_GREEN); else printf("%s  ", COL_WHITE);
-                printf("%s (Nv %d)\n", b->name, b->level);
+                snprintf(buf, sizeof(buf), "%s %s (Nv %d)", (i == listSel) ? ">" : " ", b->name, b->level);
+                drawTextLine(8.0f, 45.0f + (float)(i - start) * (float)TOP_STEP, buf,
+                             (i == listSel) ? COL_GREEN : COL_WHITE);
             }
         }
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
-        printf("%s", COL_WHITE); printf("%s", "A: ver detalhes e clonar\n");
+        drawTextLine(8.0f, 178.0f, sep, COL_GRAY);
+        drawTextLine(8.0f, 191.0f, "A: ver detalhes e clonar", COL_WHITE);
+        drawSpriteOuPlaceholder(296.0f, 32.0f, 96.0f);
         break;
     case SCR_BUILD:
         {
             const BuildPokemon* b = curBuild();
-            if (!b) { printf("%s", COL_RED); printf("%s", "Build invalida.\n"); break; }
-            printf("%s", COL_DARK); printf("%s\n", b->name);
-            printf("%s", COL_WHITE); printf("Especie: %s  Nv %d%s\n",
+            float y;
+            if (!b) { drawTextLine(8.0f, 6.0f, "Build invalida.", COL_RED); break; }
+            truncLine(buf, b->name, 60);
+            drawTextLine(8.0f, 6.0f, buf, COL_DARK);
+            drawSpriteOuPlaceholder(8.0f, 24.0f, 88.0f);
+            y = 24.0f;
+            snprintf(buf, sizeof(buf), "Especie: %s  Nv %d%s",
                    pokemon_get_name(b->species), b->level, b->shiny ? " SHINY" : "");
-            printf("Nature: %s\n", nature_get_name(b->nature));
-            printf("%s", COL_CYAN); printf("  %s\n", nature_get_desc(b->nature));
+            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+            snprintf(buf, sizeof(buf), "Nature: %s", nature_get_name(b->nature));
+            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
             /* A habilidade do clone vem do SLOT (tabela Personal do
              * save), nao do ID da lista. Gengar e o unico da lista
              * cuja habilidade muda de geracao: Levitate (26) em
@@ -544,137 +683,173 @@ static void drawTop(void) {
                 u16 dispAbility = b->ability;
                 if (b->species == 94 && b->ability_slot == 0 && curGame && curGame->gen == 7)
                     dispAbility = 130; /* Cursed Body */
-                printf("%s", COL_WHITE); printf("Ability: %s%s\n", ability_get_name(dispAbility),
+                snprintf(buf, sizeof(buf), "Ability: %s%s", ability_get_name(dispAbility),
                        b->ability_slot == 2 ? " (oculta)" : "");
-                printf("%s", COL_CYAN); printf("  %s\n", ability_get_desc(dispAbility));
+                drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+                y = escrever_quebrado(ability_get_desc(dispAbility), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
             }
-            printf("%s", COL_WHITE); printf("Item: %s\n", b->item ? item_get_name(b->item) : "Nenhum");
-            if (b->item) { printf("%s", COL_CYAN); printf("  %s\n", item_get_desc(b->item)); }
-            printf("%s", COL_WHITE); printf("Golpes:\n");
-            for (i = 0; i < 4; i++) printf("  - %s\n", move_get_name(b->moves[i]));
-            printf("IVs: %d/%d/%d/%d/%d/%d\n", b->ivs[0], b->ivs[1], b->ivs[2], b->ivs[3], b->ivs[4], b->ivs[5]);
-            printf("EVs: %d HP %d Atk %d Def %d Spe %d SpA %d SpD\n",
+            snprintf(buf, sizeof(buf), "Item: %s", b->item ? item_get_name(b->item) : "Nenhum");
+            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+            if (b->item) y = escrever_quebrado(item_get_desc(b->item), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
+            snprintf(buf, sizeof(buf), "Golpes: %s, %s, %s, %s",
+                   move_get_name(b->moves[0]), move_get_name(b->moves[1]),
+                   move_get_name(b->moves[2]), move_get_name(b->moves[3]));
+            y = escrever_quebrado(buf, 104.0f, y, 46, COL_WHITE, (float)TOP_STEP);
+            snprintf(buf, sizeof(buf), "IVs: %d/%d/%d/%d/%d/%d", b->ivs[0], b->ivs[1], b->ivs[2], b->ivs[3], b->ivs[4], b->ivs[5]);
+            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+            snprintf(buf, sizeof(buf), "EVs: %d HP %d Atk %d Def %d Spe %d SpA %d SpD",
                    b->evs[0], b->evs[1], b->evs[2], b->evs[3], b->evs[4], b->evs[5]);
-            printf("%s", COL_CYAN); printWrapped(b->desc, 48);
+            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+            /* Descricao da build em largura total, abaixo do sprite.
+             * (As descricoes de nature e item ficaram so na
+             * enciclopedia — nao cabiam aqui com o sprite.) */
+            if (y < 120.0f) y = 120.0f;
+            escrever_quebrado(b->desc, 8.0f, y, 62, COL_CYAN, (float)TOP_STEP);
         }
         break;
     case SCR_CLONE_DEST:
-        printf("%s", COL_DARK); printf("%s", "CLONAR PARA ONDE?\n");
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
+        drawTextLine(8.0f, 6.0f, "CLONAR PARA ONDE?", COL_DARK);
+        drawTextLine(8.0f, 19.0f, sep, COL_GRAY);
         {
             const BuildPokemon* b = curBuild();
-            if (b) { printf("%s", COL_WHITE); printf("Pokemon: %s\n\n", b->name); }
-            printf("%s", COL_WHITE);
-            if (cloneDestSel == 0) printf("%s> Time (escolher o slot)\n", COL_GREEN);
-            else printf("%s  Time (escolher o slot)\n", COL_WHITE);
-            if (cloneDestSel == 1) printf("%s> Caixa (primeiro espaco livre)\n", COL_GREEN);
-            else printf("%s  Caixa (primeiro espaco livre)\n", COL_WHITE);
-            printf("\n%s", COL_YELLOW);
-            printf("%s", "O save atual sera copiado p/ .bak antes.\n");
-            if (curGame) printf("Save: %s\n", curGame->name);
+            if (b) { snprintf(buf, sizeof(buf), "Pokemon: %s", b->name); drawTextLine(8.0f, 32.0f, buf, COL_WHITE); }
+            snprintf(buf, sizeof(buf), "%s Time (escolher o slot)", (cloneDestSel == 0) ? ">" : " ");
+            drawTextLine(8.0f, 58.0f, buf, (cloneDestSel == 0) ? COL_GREEN : COL_WHITE);
+            snprintf(buf, sizeof(buf), "%s Caixa (primeiro espaco livre)", (cloneDestSel == 1) ? ">" : " ");
+            drawTextLine(8.0f, 71.0f, buf, (cloneDestSel == 1) ? COL_GREEN : COL_WHITE);
+            drawTextLine(8.0f, 97.0f, "O save atual sera copiado p/ .bak antes.", COL_YELLOW);
+            if (curGame) { snprintf(buf, sizeof(buf), "Save: %s", curGame->name); drawTextLine(8.0f, 110.0f, buf, COL_YELLOW); }
         }
+        drawSpriteOuPlaceholder(296.0f, 30.0f, 96.0f);
         break;
     case SCR_CLONE_SLOT:
-        printf("%s", COL_DARK); printf("%s", "ESCOLHA O SLOT DO TIME\n");
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
-        printf("%s", COL_YELLOW); printf("%s", "O Pokemon que estiver no slot sera SUBSTITUIDO!\n\n");
+        drawTextLine(8.0f, 6.0f, "ESCOLHA O SLOT DO TIME", COL_DARK);
+        drawTextLine(8.0f, 19.0f, sep, COL_GRAY);
+        drawTextLine(8.0f, 32.0f, "O Pokemon que estiver no slot sera SUBSTITUIDO!", COL_YELLOW);
         for (i = 0; i < 6; i++) {
-            if (i == cloneSlotSel) printf("%s> ", COL_GREEN); else printf("%s  ", COL_WHITE);
-            if (!curBuf || curParty[i].empty) printf("Slot %d: (vazio)\n", i + 1);
-            else printf("Slot %d: %s Nv %d\n", i + 1, pokemon_get_name(curParty[i].species), curParty[i].level);
+            if (!curBuf || curParty[i].empty) snprintf(buf, sizeof(buf), "%s Slot %d: (vazio)", (i == cloneSlotSel) ? ">" : " ", i + 1);
+            else snprintf(buf, sizeof(buf), "%s Slot %d: %s Nv %d", (i == cloneSlotSel) ? ">" : " ", i + 1, pokemon_get_name(curParty[i].species), curParty[i].level);
+            truncLine(buf, buf, 44);
+            drawTextLine(8.0f, 45.0f + (float)i * (float)TOP_STEP, buf,
+                         (i == cloneSlotSel) ? COL_GREEN : COL_WHITE);
         }
+        drawSpriteOuPlaceholder(296.0f, 130.0f, 96.0f);
         break;
     case SCR_AJUDA:
-        printf("%s", COL_DARK); printf("%s", "ENCICLOPEDIA / AJUDA\n");
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
+        drawTextLine(8.0f, 6.0f, "ENCICLOPEDIA / AJUDA", COL_DARK);
+        drawTextLine(8.0f, 19.0f, sep, COL_GRAY);
         for (i = 0; i < AJUDA_N_TOPICOS; i++) {
-            if (i == ajudaSel) printf("%s> %s\n", COL_GREEN, AJUDA_TITULOS[i]);
-            else printf("%s  %s\n", COL_WHITE, AJUDA_TITULOS[i]);
+            snprintf(buf, sizeof(buf), "%s %s", (i == ajudaSel) ? ">" : " ", AJUDA_TITULOS[i]);
+            drawTextLine(8.0f, 32.0f + (float)i * (float)TOP_STEP, buf,
+                         (i == ajudaSel) ? COL_GREEN : COL_WHITE);
         }
-        if (ajudaSel == AJUDA_N_TOPICOS) printf("%s> Lista de TMs (TM01-TM100)\n", COL_GREEN);
-        else printf("%s  Lista de TMs (TM01-TM100)\n", COL_WHITE);
-        printf("\n%s", COL_GRAY);
-        printf("%s", "A: ler o topico   B: voltar\n");
+        snprintf(buf, sizeof(buf), "%s Lista de TMs (TM01-TM100)", (ajudaSel == AJUDA_N_TOPICOS) ? ">" : " ");
+        drawTextLine(8.0f, 32.0f + (float)AJUDA_N_TOPICOS * (float)TOP_STEP, buf,
+                     (ajudaSel == AJUDA_N_TOPICOS) ? COL_GREEN : COL_WHITE);
+        drawTextLine(8.0f, 150.0f, "A: ler o topico   B: voltar", COL_GRAY);
         break;
     case SCR_AJUDA_TEXTO:
-        printf("%s", COL_DARK); printf("%s\n", AJUDA_TITULOS[ajudaSel]);
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
-        printf("%s", COL_WHITE);
-        printLinesFrom(AJUDA_TEXTOS[ajudaSel], ajudaScroll, 12);
+        drawTextLine(8.0f, 6.0f, AJUDA_TITULOS[ajudaSel], COL_DARK);
+        drawTextLine(8.0f, 19.0f, sep, COL_GRAY);
+        drawLinesFrom(AJUDA_TEXTOS[ajudaSel], ajudaScroll, AJUDA_PAGE_LINES, 8.0f, 32.0f);
         {
             int total = countLines(AJUDA_TEXTOS[ajudaSel]);
-            printf("\n%s", COL_GRAY);
-            printf("Linhas %d-%d de %d (Cima/Baixo rola)\n",
-                   ajudaScroll + 1, ajudaScroll + 12 < total ? ajudaScroll + 12 : total, total);
+            int fim = ajudaScroll + AJUDA_PAGE_LINES < total ? ajudaScroll + AJUDA_PAGE_LINES : total;
+            snprintf(buf, sizeof(buf), "Linhas %d-%d de %d (Cima/Baixo rola)",
+                   ajudaScroll + 1, fim, total);
+            drawTextLine(8.0f, 220.0f, buf, COL_GRAY);
         }
         break;
     case SCR_TM:
-        printf("%s", COL_DARK); printf("%s", "LISTA DE TMs\n");
-        printf("%s", COL_GRAY); printf("%s", "--------------------------------------------------\n");
+        drawTextLine(8.0f, 6.0f, "LISTA DE TMs", COL_DARK);
+        drawTextLine(8.0f, 19.0f, sep, COL_GRAY);
         {
             int page = tmSel / 10, start = page * 10, end = start + 10;
             if (end > 100) end = 100;
-            printf("%s", COL_WHITE); printf("Pagina %d/10\n", page + 1);
+            snprintf(buf, sizeof(buf), "Pagina %d/10", page + 1);
+            drawTextLine(8.0f, 32.0f, buf, COL_WHITE);
             for (i = start; i < end; i++) {
-                if (i == tmSel) printf("%s> ", COL_GREEN); else printf("%s  ", COL_WHITE);
-                printf("TM%02d - %s\n", i + 1, move_get_name(TM_MOVES[i + 1]));
+                snprintf(buf, sizeof(buf), "%s TM%02d - %s", (i == tmSel) ? ">" : " ", i + 1, move_get_name(TM_MOVES[i + 1]));
+                drawTextLine(8.0f, 45.0f + (float)(i - start) * (float)TOP_STEP, buf,
+                             (i == tmSel) ? COL_GREEN : COL_WHITE);
             }
-            printf("\n%s", COL_GRAY);
-            printf("%s", "HM01 Cut, HM02 Fly, HM03 Surf, HM04 Strength\nHM05 Waterfall, HM06 Rock Smash, HM07 Dive\n(SM/USUM usam Ride Pager, sem HM.)\n");
+            drawTextLine(8.0f, 188.0f, "HM01 Cut, HM02 Fly, HM03 Surf, HM04 Strength", COL_GRAY);
+            drawTextLine(8.0f, 201.0f, "HM05 Waterfall, HM06 Rock Smash, HM07 Dive", COL_GRAY);
+            drawTextLine(8.0f, 214.0f, "(SM/USUM usam Ride Pager, sem HM.)", COL_GRAY);
         }
         break;
     }
-    printf("%s", COL_RESET);
 }
 
 static void drawBottom(void) {
-    if (botConsole) consoleSelect(botConsole);
-    printf("%s", "\x1b[2J");
-    printf("%s", COL_CYAN); printf("%s", "--- CONTROLES ---\n");
-    printf("%s", COL_WHITE);
+    float y = 8.0f;
+    drawTextLine(8.0f, y, "--- CONTROLES ---", COL_CYAN); y += (float)BOT_STEP;
     switch (screen) {
     case SCR_MENU:
-        printf("%s", "Cima/Baixo: escolher\nA: abrir   START: sair\n");
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: abrir   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_SAVES:
-        printf("%s", "Cima/Baixo: escolher\nA: abrir o time   X: atualizar\nB: voltar   START: sair\n");
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: abrir o time   X: atualizar", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_PARTY:
-        printf("%s", "A: Nivel 100 (2x p/ confirmar)\nX: trocar Shiny (2x p/ confirmar)\nSELECT: dinheiro MAX (2x)\nB: voltar   Y: restaurar .bak\nSTART: sair\n");
+        drawTextLine(8.0f, y, "A: Nivel 100 (2x p/ confirmar)", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "X: trocar Shiny (2x p/ confirmar)", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "SELECT: dinheiro MAX (2x)", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "B: voltar   Y: restaurar .bak", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_LIST:
-        printf("%s", "Cima/Baixo: escolher (10 por pagina)\nA: detalhes   B: voltar\nSTART: sair\n");
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher (10 por pagina)", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: detalhes   B: voltar", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_BUILD:
-        printf("%s", "A: CLONAR p/ o save (2x p/ confirmar)\nB: voltar p/ a lista   START: sair\n");
+        drawTextLine(8.0f, y, "A: CLONAR p/ o save (2x p/ confirmar)", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "B: voltar p/ a lista   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_CLONE_DEST:
-        printf("%s", "Cima/Baixo: escolher\nA: confirmar   B: voltar\n");
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: confirmar   B: voltar", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_CLONE_SLOT:
-        printf("%s", "Cima/Baixo: escolher o slot\nA: CLONAR (2x p/ confirmar)\nB: voltar\n");
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher o slot", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: CLONAR (2x p/ confirmar)", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "B: voltar", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_AJUDA:
-        printf("%s", "Cima/Baixo: escolher\nA: ler   B: voltar   START: sair\n");
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: ler   B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_AJUDA_TEXTO:
-        printf("%s", "Cima/Baixo: rolar o texto\nB: voltar   START: sair\n");
+        drawTextLine(8.0f, y, "Cima/Baixo: rolar o texto", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_TM:
-        printf("%s", "Cima/Baixo: rolar a lista\nB: voltar   START: sair\n");
+        drawTextLine(8.0f, y, "Cima/Baixo: rolar a lista", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     }
-    if (needConfirm) { printf("%s", COL_YELLOW); printf("%s", "Aperte A DE NOVO pra confirmar!\n"); }
-    printf("%s", COL_GRAY); printf("%s", "--------------------------------------\n");
-    printf("%s", COL_YELLOW); printf("%s", "Backup .bak antes de cada edicao.\nSe o jogo recusar, Y restaura o .bak.\n");
-    printf("%s%s\n", msgColor, msg);
-    printf("%s", COL_RESET);
-    gfxFlushBuffers(); gspWaitForVBlank();
+    if (needConfirm) { drawTextLine(8.0f, y, "Aperte A DE NOVO pra confirmar!", COL_YELLOW); y += (float)BOT_STEP; }
+    drawTextLine(8.0f, y, "-------------------------------------------------", COL_GRAY); y += (float)BOT_STEP;
+    drawTextLine(8.0f, y, "Backup .bak antes de cada edicao.", COL_YELLOW); y += (float)BOT_STEP;
+    drawTextLine(8.0f, y, "Se o jogo recusar, Y restaura o .bak.", COL_YELLOW); y += (float)BOT_STEP;
+    escrever_quebrado(msg, 8.0f, y, 48, msgColor, (float)BOT_STEP);
 }
 
 static void drawUI(void) {
+    u16 dex = spriteDexAtual();
+    ensureSprite(dex);
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+    C2D_TargetClear(topTarget, COL_BG);
+    C2D_TargetClear(botTarget, COL_BG);
+    C2D_SceneBegin(topTarget);
     drawTop();
+    C2D_SceneBegin(botTarget);
     drawBottom();
+    C3D_FrameEnd(0);
 }
 
 /* ---------- LOOP PRINCIPAL ---------- */
@@ -685,12 +860,17 @@ int main(int argc, char** argv) {
     (void)argc; (void)argv;
     int romfsOk;
     gfxInitDefault();
+    C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
+    C2D_Init(C2D_DEFAULT_MAX_OBJECTS);
+    C2D_Prepare();
+    topTarget = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
+    botTarget = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
+    textBuf = C2D_TextBufNew(96 * 64);
+    msgColor = COL_GREEN; /* valor inicial (ver comentario na declaracao) */
     /* Monta o romfs embutido (.3dsx/.cia): o PKSM-Core le as
      * tabelas Personal de romfs:/personal/ (ver PKSMCORE_CONFIG.h).
      * Sem romfs, clone/nivel 100 falham e o .bak e restaurado. */
     romfsOk = (romfsInit() == 0);
-    topConsole = consoleInit(GFX_TOP, NULL);
-    botConsole = consoleInit(GFX_BOTTOM, NULL);
     scanSaves();
     if (!romfsOk) setMsg("AVISO: romfs nao montado! Clone e nivel 100 vao falhar.", COL_RED);
     else if (saveCount == 0) setMsg("Nenhum save. Abra o Checkpoint e faca backup.", COL_RED);
@@ -735,7 +915,7 @@ int main(int argc, char** argv) {
             case SCR_AJUDA: ajudaSel = (ajudaSel + 1) % (AJUDA_N_TOPICOS + 1); break;
             case SCR_AJUDA_TEXTO: {
                 int total = countLines(AJUDA_TEXTOS[ajudaSel]);
-                if (ajudaScroll + 12 < total) ajudaScroll++;
+                if (ajudaScroll + AJUDA_PAGE_LINES < total) ajudaScroll++;
                 break;
             }
             case SCR_TM: tmSel = (tmSel + 1) % 100; break;
@@ -918,6 +1098,10 @@ int main(int argc, char** argv) {
     }
 
     freeCurSave();
+    sprite_liberar(&curSprite);
+    if (textBuf != NULL) C2D_TextBufDelete(textBuf);
+    C2D_Fini();
+    C3D_Fini();
     romfsExit();
     gfxExit();
     return 0;
