@@ -1,5 +1,12 @@
 #include <3ds.h>
-#include <3ds/ndsp.h>
+/* NDSP na libctru atual: o antigo <3ds/ndsp.h> NAO existe mais
+ * (foi o erro do build #30, run 47559547237: "fatal error:
+ * 3ds/ndsp.h: No such file or directory"). A API foi dividida em
+ * <3ds/ndsp/ndsp.h> (init, output, wavebuf) e <3ds/ndsp/channel.h>
+ * (canal: formato, taxa, mix, wavebufs). O <3ds.h> ja inclui os
+ * dois, mas o include explicito e o correto aqui. */
+#include <3ds/ndsp/ndsp.h>
+#include <3ds/ndsp/channel.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -222,7 +229,7 @@ static void audio_thread(void* arg)
             if (g_wave[i].status != NDSP_WBUF_DONE &&
                 g_wave[i].status != NDSP_WBUF_FREE) continue;
             if (g_muted) {
-                memset(g_wave[i].data_vaddr, 0,
+                memset((void*)g_wave[i].data_vaddr, 0, /* data_vaddr e const na ndsp.h real; o buffer e nosso */
                        AUDIO_BUF_SAMPLES * sizeof(s16));
                 n = AUDIO_BUF_SAMPLES;
             } else {
@@ -247,7 +254,7 @@ static void audio_thread(void* arg)
                 if (g_muted) {
                     /* Mutado: silencio, sem avancar o decodificador
                      * (ao desmutar, a musica continua de onde parou). */
-                    memset(g_wave[i].data_vaddr, 0,
+                    memset((void*)g_wave[i].data_vaddr, 0, /* data_vaddr e const na ndsp.h real; o buffer e nosso */
                            AUDIO_BUF_SAMPLES * sizeof(s16));
                     n = AUDIO_BUF_SAMPLES;
                 } else {
@@ -298,7 +305,7 @@ void audio_init(void)
         g_wave[i].data_vaddr = g_bufmem[i];
         g_wave[i].nsamples = 0;
         g_wave[i].status = NDSP_WBUF_FREE;
-        g_wave[i].loop = false;
+        g_wave[i].looping = false; /* campo se chama "looping" na ndsp.h real (o stub antigo dizia "loop" — errado) */
     }
     g_stop = false;
     g_thread = threadCreate(audio_thread, NULL, AUDIO_THREAD_STACK,
