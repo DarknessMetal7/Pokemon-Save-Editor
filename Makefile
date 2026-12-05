@@ -44,11 +44,28 @@ DATA := data
 # workflow do Actions (ou por tools/populate-romfs.sh localmente)
 # ANTES do make — sem eles o clone e o nivel 100 falham no 3DS.
 ROMFS := romfs
-# Include dirs do core (README de reuso): memecrypto + include.
+# Include dirs do core: memecrypto + include E TODOS os
+# subdiretorios de include/ (enums, personal, pkx, sav, utils,
+# wcx) — exatamente como o 3ds/Makefile do proprio PKSM faz
+# (INCLUDES, linhas 116-120). O README do core diz que bastam
+# "memecrypto" e "include", mas isso esta desatualizado: varios
+# .cpp do core incluem headers SEM o prefixo do subdiretorio
+# (ex.: core/source/sav/Sav2.cpp:28, `#include "GameVersion.hpp"`,
+# que mora em core/include/enums/GameVersion.hpp). Sem os
+# subdiretorios no path, o build #15 (run 47452185642) falhou em
+# Sav2.o com "fatal error: GameVersion.hpp: No such file or
+# directory" — depois de compilar i18n e PK1-PK9, que so usam
+# includes com prefixo ("sav/...", "pkx/...", "utils/...", "wcx/...").
 # Nosso include/ vem primeiro: e la que esta o PKSMCORE_CONFIG.h
 # (define _PKSMCORE_LANG_FOLDER; ver o arquivo).
 INCLUDES := include \
             core/include \
+            core/include/enums \
+            core/include/personal \
+            core/include/pkx \
+            core/include/sav \
+            core/include/utils \
+            core/include/wcx \
             core/memecrypto
 
 APP_TITLE := Pokemon Save Editor
