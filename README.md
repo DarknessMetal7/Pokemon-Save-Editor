@@ -5,7 +5,9 @@ Editor de saves de Pokémon para Nintendo 3DS, por **Darkness Metal**.
 Edite o save do seu jogo Pokémon **direto no 3DS**, sem PC: dinheiro
 máximo, nível 100, trocar shiny e **clonar Pokémon pré-montados**
 (listas de Competitivo e de História/Pós-game) para o time ou para a
-caixa. Tudo em português brasileiro, com enciclopédia dentro do app.
+caixa. Tudo em português brasileiro, com enciclopédia dentro do app
+e **sprites dos Pokémon** nas telas de lista, detalhes e time — como
+no PKSM original.
 
 > **Aviso importante:** esta é a versão 2 e **não foi testada em um
 > save real nem em um 3DS**. O motor de saves agora é o PKSM-Core
@@ -63,7 +65,8 @@ manualmente para a pasta `core/` antes do `make` (ver a seção
 Arquitetura da V2:
 
 ```
-main.c (interface pt-BR, menus, confirmacoes, .bak)
+main.c (interface pt-BR, menus, confirmacoes, .bak, sprites)
+  ├─ sprite.c/.h + lodepng.c/.h (sprite do SD sob demanda)
   └─ savefile.c (adaptador: API antiga -> shim; arquivo/.bak)
        └─ pksmcore_wrap.cpp/.h (shim C++ fino, extern "C")
             └─ core/ = PKSM-Core (Sav, PKX, crypto, checksums)
@@ -177,6 +180,72 @@ sets que você conferiu (Smogon, Serebii ou o próprio jogo).
 O limite prático é o tamanho do binário; 721 espécies × formas
 cabem, mas cada build precisa ser revisada uma a uma.
 
+## Sprites dos Pokémon
+
+O app mostra o **sprite do Pokémon selecionado** na tela de cima,
+como o PKSM original:
+
+- **Lista de builds:** sprite do Pokémon selecionado, à direita.
+- **Detalhes do clone:** sprite grande, ao lado dos dados do build.
+- **Destino do clone (time/caixa):** sprite do Pokémon a clonar.
+- **Time:** sprite do Pokémon do slot selecionado.
+
+A interface era de console de texto na V2; para mostrar os sprites
+ela virou **gráfica (citro2d)**, com fundo escuro e textos em
+pt-BR — os menus, os controles e o fluxo de clone são os mesmos
+de antes. Na tela de detalhes, as descrições de nature e item
+ficaram só na enciclopédia (não cabiam com o sprite); a descrição
+da habilidade e a da build continuam na tela.
+
+### De onde vêm os sprites
+
+Os sprites **não vão embutidos no `.cia`/`.3dsx`**: ficam no cartão
+SD e o app carrega só o do Pokémon exibido, na hora (**no máximo
+1 textura viva por vez** — o cache guarda só o sprite atual), para
+o app continuar leve e funcionar no Old 3DS. O caminho é:
+
+```
+sdmc:/3ds/PokemonSaveEditor/sprites/%04d.png
+```
+
+Ex.: `0197.png` = Umbreon, `0025.png` = Pikachu. Formas usam o
+sprite da espécie base (ex.: Rotom-Wash mostra o Rotom).
+
+Para baixar os sprites, rode na pasta do projeto:
+
+```
+python3 tools/download_sprites.py            # só as 51 espécies das listas
+python3 tools/download_sprites.py --dex 1-151
+python3 tools/download_sprites.py --dex 1,25,150 --source official
+python3 tools/download_sprites.py --check    # lista os que faltam
+```
+
+Depois copie a pasta `sprites/` para o SD, em
+`sdmc:/3ds/PokemonSaveEditor/sprites/`.
+
+**Sem os arquivos no SD, o app funciona normal** — mostra um
+placeholder (bola + "?") no lugar do sprite, com todas as
+informações em texto. O app funciona 100% offline e sem sprites.
+
+**Fonte:** os sprites são os sprites do jogo, redistribuídos pelo
+projeto **PokeAPI/sprites**
+(https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{dex}.png,
+96x96) — os mesmos que o PKSM mostra. A fonte alternativa
+`--source official` usa a arte oficial da Pokédex
+(https://assets.pokemon.com, 475x475, também funciona, mas a
+textura fica maior — prefira a PokeAPI).
+
+**E o PKSM, como faz?** O PKSM original **não** usa PNGs soltos:
+ele usa uma única folha de sprites tex3ds (`pkm_spritesheet.t3x`,
+354 KB), baixada para `sdmc:/3ds/PKSM/assets/` do repositório
+**piepie62/PKResources** (commit
+`0ae3c9850fb338ad03cce656b55b7fcd63d5993e`, com hash SHA-256
+conferido em `3ds/source/AssetStore.cpp` do PKSM) e carregada com
+`C2D_SpriteSheetLoad`. Uma folha `.t3x` não pode ser fatiada em
+PNGs por espécie pelo app — por isso este editor usa os mesmos
+sprites do jogo como PNGs individuais (PokeAPI/sprites), no mesmo
+padrão do Pokémon Comparator (`source/sprite.c` + `lodepng.c`).
+
 ## O que mudou da V1 para a V2 (motor PKSM-Core)
 
 1. **Checksums e assinatura do save inteiro.** A V1 corrigia só o
@@ -257,8 +326,10 @@ pasta `personals/` do repositório do PKSM-Core (a nossa pasta
 `core/`). Eles **não ficam no repositório**: o workflow do GitHub
 Actions os copia para `romfs/personal/` antes do `make` (ver
 `.github/workflows/build.yml`) e o `Makefile` empacota o `romfs/`
-no `.3dsx` (`--romfs`) e no `.cia` (`-romfs build/romfs.bin`,
-gerado com `mkromfs3ds`). Localmente, clone o core antes
+no `.3dsx` (`--romfs`) e no `.cia` (o `makerom` monta o RomFS
+sozinho a partir do diretório `romfs/`, via `RomFs.RootPath`
+em `PokemonReal.rsf` — nunca com `romfs.bin` do `mkromfs3ds`,
+que o makerom rejeita). Localmente, clone o core antes
 (`git clone --recursive https://github.com/FlagBrew/PKSM-Core core`
 na raiz do repo) e rode `./tools/populate-romfs.sh`.
 Detalhes em `romfs/personal/README.md`.
@@ -351,7 +422,8 @@ copia os dados `personal` do core para `romfs/personal/` **antes**
 do `make`, compila com `devkitpro/devkitarm` (`make` gera `.3dsx` +
 `.smdh`, com o `romfs/` embutido), faz o `.cia` com `bannertool` +
 `makerom` (a partir de `PokemonReal.rsf`, `icon.png` e `banner.png`,
-com o romfs via `mkromfs3ds` + `-romfs build/romfs.bin`) e publica
+com o romfs montado pelo próprio `makerom` a partir do diretório
+`romfs/`, via `RomFs.RootPath` no RSF) e publica
 o artefato `PokemonSaveEditor` com os 3 arquivos. `bannertool` e
 `makerom` ficam em cache entre builds (`actions/cache`, pasta
 `tools/bin/`).
@@ -391,11 +463,17 @@ docs/pin-core.md         (hash verificado do PKSM-Core + como fixar o submodulo)
 include/PKSMCORE_CONFIG.h (config do core: _PKSMCORE_LANG_FOLDER e _PKSMCORE_PERSONAL_FOLDER)
 romfs/personal/          (tabelas Personal do core, copiadas no build — ver README la dentro)
 tools/populate-romfs.sh  (copia core/personals/* p/ romfs/personal/ localmente)
-source/main.c            (interface em pt-BR: menu, saves, time, listas, ajuda)
+source/main.c            (interface em pt-BR: menu, saves, time, listas, ajuda; agora grafica com sprites)
+source/sprite.h/.c       (sprite do SD sob demanda: %04d.png, max 1 textura, placeholder)
+source/lodepng.h/.c      (LodePNG oficial, zlib — decodifica os PNGs do SD)
 source/database.h/.c     (tabelas: 721 especies, 621 golpes, natures, itens, habilidades)
 source/pksmcore_wrap.h/.cpp (shim C++ sobre o PKSM-Core)
 source/savefile.h/.c     (leitura/escrita do "main", edicoes, backup .bak)
 source/listas.h/.c       (listas Competitivo e Historia — so os dados)
 source/enciclopedia.h    (textos de ajuda em pt-BR + tabela TM01-TM100)
+tools/download_sprites.py (baixa os sprites das listas p/ sdmc:/3ds/PokemonSaveEditor/sprites/)
+tools/check_sintaxe.sh   (gcc -fsyntax-only com stubs + check_sprites.py)
+tools/check_sprites.py   (confere sprite <-> especie e a logica de backup/clone)
+tools/stubs/             (headers 3ds.h/citro2d.h falsos, so p/ checagem no PC)
 .github/workflows/build.yml
 ```
