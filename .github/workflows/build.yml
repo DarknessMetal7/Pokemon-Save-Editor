@@ -55,7 +55,8 @@ jobs:
       # V2 (item C2): copiar os dados personal do core para o romfs
       # ANTES do make, como o PKSM faz (3ds/Makefile, regra
       # $(ROMFS)/personal). O Makefile empacota romfs/ no .3dsx
-      # (--romfs) e o passo do CIA gera o romfs.bin com mkromfs3ds.
+      # (--romfs) e o makerom monta o RomFS do .cia sozinho a
+      # partir do diretorio (RSF RomFs.RootPath, PokemonReal.rsf).
       - name: Copiar dados personal do core p/ romfs
         run: |
           set -e
@@ -120,20 +121,22 @@ jobs:
           bannertool makesmdh -s "Pokemon Save Editor" -l "Pokemon Save Editor" -p "Darkness Metal" -i "$ICON" -o build/icon.icn
           test -f build/banner.bnr
           test -f build/icon.icn
-          # V2 (item C2): o .cia tambem precisa do romfs (o .3dsx ja
-          # o embute via --romfs no make). mkromfs3ds vem no pacote
-          # 3dstools da imagem devkitarm (mesmo pacote do 3dsxtool);
-          # o caminho absoluto e o fallback se nao estiver no PATH.
-          MKROMFS=$(command -v mkromfs3ds || echo /opt/devkitpro/tools/bin/mkromfs3ds)
-          test -x "$MKROMFS"
-          "$MKROMFS" romfs build/romfs.bin
-          test -f build/romfs.bin
+          # V2 (item C2): o .cia TAMBEM precisa do romfs (o .3dsx ja
+          # o embute via --romfs no make). O makerom monta o RomFS
+          # sozinho a partir do diretorio romfs/ (RSF RomFs.RootPath
+          # em PokemonReal.rsf) — NAO passe -romfs com um binario
+          # pre-gerado: o mkromfs3ds escreve um RomFS "nu" sem o
+          # cabecalho IVFC e o makerom rejeita com "[ROMFS ERROR]
+          # Invalid RomFS Binary." (run #17, exit 246). O upstream
+          # PKSM gera o romfs.bin com `3dstool -ctf romfs` (que
+          # inclui o IVFC); aqui usamos o caminho do proprio
+          # makerom, sem ferramenta nova no CI.
           ELF=./PokemonSaveEditor.elf
           test -n "$ELF"
           test -f "$ELF"
           echo "ELF=$ELF"
-          echo "CIA inputs:"; ls -lh "$ELF" build/icon.icn build/banner.bnr build/romfs.bin PokemonReal.rsf
-          makerom -f cia -o PokemonSaveEditor.cia -DAPP_ENCRYPTED=false -rsf PokemonReal.rsf -target t -exefslogo -elf "$ELF" -icon build/icon.icn -banner build/banner.bnr -romfs build/romfs.bin -major 1 -minor 0 -micro 0
+          echo "CIA inputs:"; ls -lh "$ELF" build/icon.icn build/banner.bnr PokemonReal.rsf
+          makerom -f cia -o PokemonSaveEditor.cia -DAPP_ENCRYPTED=false -rsf PokemonReal.rsf -target t -exefslogo -elf "$ELF" -icon build/icon.icn -banner build/banner.bnr -major 1 -minor 0 -micro 0
           ls -lh *.cia *.3dsx *.smdh
 
       - name: Upload artefato
