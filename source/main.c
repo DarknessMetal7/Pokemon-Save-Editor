@@ -17,8 +17,10 @@
 #include "database.h"
 #include "savefile.h"
 #include "listas.h"
+#include "listas_full.h"
 #include "enciclopedia.h"
 #include "sprite.h"
+#include "audio.h"
 
 /* Pokemon Save Editor V2 (PKSM-Core) - por Darkness Metal
  * Editor de saves de Pokemon X/Y, ORAS e Sun/Moon/USUM no 3DS.
@@ -29,6 +31,16 @@
  * grafa os PKMs, recalcula os checksums de TODOS os blocos e
  * re-assina o save (Gen 7), e o app verifica os checksums antes
  * de confirmar. Se o jogo recusar o save, restaure o .bak (Y).
+ *
+ * Listas COMPLETAS (source/listas_full.c, gerado): as 1025
+ * especies (Gens 1-9) com builds semi-prontos (competitivo variacao
+ * 1 + historia) e as 289 formas. O que nao e aceito no jogo
+ * carregado fica SO DE VITRINE: aparece na lista com aura
+ * vermelha, nao pode ser clonado nem escolhido na edicao. A tela
+ * de edicao (X nos detalhes) deixa trocar os 4 golpes, a
+ * habilidade, a nature e o item, escolhendo so entre opcoes
+ * legais no jogo carregado (learnset real da especie, habilidades
+ * possiveis, itens do jogo). O clone tem trava final em doClone().
  *
  * Interface grafica (citro2d) com SPRITES: a tela de cima mostra o
  * sprite do Pokemon selecionado (lista, detalhes do clone, time),
@@ -65,9 +77,13 @@
 
 enum {
     SCR_MENU = 0, SCR_SAVES, SCR_PARTY, SCR_LIST, SCR_BUILD,
-    SCR_CLONE_DEST, SCR_CLONE_SLOT, SCR_AJUDA, SCR_AJUDA_TEXTO, SCR_TM
+    SCR_CLONE_DEST, SCR_CLONE_SLOT, SCR_AJUDA, SCR_AJUDA_TEXTO, SCR_TM,
+    SCR_EDIT, SCR_PICK
 };
 enum { CONF_NONE = 0, CONF_MONEY, CONF_LEVEL, CONF_SHINY, CONF_CLONE };
+
+/* Fronteiras de dex das geracoes (pulo de L/R na lista). */
+static const int GEN_STARTS[9] = {1, 152, 252, 387, 494, 650, 722, 810, 906};
 
 typedef struct {
     char name[64];      /* nome da pasta do backup */
@@ -86,7 +102,11 @@ static int saveSel = 0;
 static int saveScroll = 0; /* janela de rolagem da lista de saves */
 static int partySel = 0;
 static int listType = 0; /* 0 = competitivo, 1 = historia */
-static int listSel = 0;
+static int listSel = 0;  /* posicao em listIdx[] */
+static int listFormas = 0; /* 0 = especies, 1 = formas */
+static int listIdx[1025]; /* posicao -> indice em ESPECIES_FULL/FORMAS_FULL */
+static int listIdxCount = 0;
+static char listSearch = 0; /* 0 = sem filtro, senao a letra 'A'..'Z' */
 static int ajudaSel = 0;
 static int ajudaScroll = 0;
 static int tmSel = 0;
@@ -104,6 +124,29 @@ static int needRedraw = 1;
 static C3D_RenderTarget* topTarget = NULL;
 static C3D_RenderTarget* botTarget = NULL;
 static C2D_TextBuf textBuf = NULL;
+
+/* Busca por letra (modal, padrao do Comparator): Y abre, Cima/Baixo
+ * muda a letra, A aplica o filtro, B cancela, X limpa o filtro.
+ * Vale para a lista (SCR_LIST) e para o seletor (SCR_PICK). */
+static int letterMode = 0;
+static char pickLetter = 'A';
+
+/* Edicao de build: copia na pilha do build selecionado. Detalhes e
+ * clone usam a copia quando editDirty == 1. Zera ao trocar de
+ * especie ou voltar ao menu. */
+static BuildPokemon editBuild;
+static int editDirty = 0;
+static int editSel = 0; /* 0-3 golpes, 4 habilidade, 5 nature, 6 item */
+
+/* Seletor de opcoes (SCR_PICK) para o campo em edicao. */
+static int pickField = 0;
+typedef struct { u16 id; u8 vitrine; u8 slot; } PickOpt;
+static PickOpt pickOpts[400]; /* learnset maximo: 356 golpes */
+static int pickCount = 0;
+static int pickSel = 0;       /* posicao em pickIdx[] */
+static char pickSearch = 0;   /* 0 = sem filtro, senao 'A'..'Z' */
+static int pickIdx[400];
+static int pickIdxCount = 0;
 
 /* Cache de sprite: no maximo 1 textura viva (o sprite atual). */
 static Sprite curSprite;
@@ -137,6 +180,45 @@ static int countLines(const char* text) {
     return n;
 }
 
+/* ---------- contexto de jogo e vitrine ---------- */
+
+/* Geracao do jogo carregado (6 ou 7). Sem save, 7 (a visao mais
+ * permissiva: Gen 7 aceita 807 especies, Gen 6 so 721). */
+static int jogo_atual_gen(void) {
+    if (curGame && (curGame->gen == 6 || curGame->gen == 7)) return curGame->gen;
+    return 7;
+}
+
+/* 1 = o build e SO DE VITRINE no jogo `gen` (nao pode clonar nem
+ * ser escolhido), 0 = injetavel. Incompatibilidade nao confirmada
+ * = vitrine por padrao (dex invalido, build NULL, forma sem
+ * entrada clonavel). */
+static int build_e_vitrine(const BuildPokemon* b, int gen) {
+    const EspecieFull* esp;
+    int i;
+    u8 bit;
+    if (b == NULL) return 1;
+    if (b->species < 1 || b->species > 1025) return 1;
+    bit = (gen == 6) ? JOGO_GEN6 : JOGO_GEN7;
+    esp = &ESPECIES_FULL[b->species - 1];
+    if ((esp->jogos & bit) == 0) return 1;
+    if (b->form == 0) return 0;
+    if (b->form == esp->forma_comp || b->form == esp->forma_hist) return 0;
+    for (i = 0; i < FORMAS_FULL_COUNT; i++) {
+        if (FORMAS_FULL[i].dex == b->species && FORMAS_FULL[i].clonavel == 1 &&
+            FORMAS_FULL[i].build.form == b->form) return 0;
+    }
+    return 1;
+}
+
+/* Texto dos jogos de uma especie (bitmask JOGO_GEN6/JOGO_GEN7). */
+static const char* jogos_txt(u8 jogos) {
+    if (jogos == 3) return "XY/ORAS + SM/USUM";
+    if (jogos == 1) return "XY/ORAS (Gen 6)";
+    if (jogos == 2) return "SM/USUM (Gen 7)";
+    return "nenhum (vitrine)";
+}
+
 /* ---------- desenho (citro2d) ---------- */
 
 static void drawTextLine(float x, float y, const char* text, u32 color) {
@@ -146,6 +228,28 @@ static void drawTextLine(float x, float y, const char* text, u32 color) {
     C2D_TextParse(&t, textBuf, text);
     C2D_TextOptimize(&t);
     C2D_DrawText(&t, C2D_WithColor, x, y, 0.5f, 0.5f, 0.5f, color);
+}
+
+/* Contorno retangular fino (4 retangulos). */
+static void drawRectOutline(float x, float y, float w, float h, float t, u32 color) {
+    C2D_DrawRectSolid(x, y, 0.6f, w, t, color);
+    C2D_DrawRectSolid(x, y + h - t, 0.6f, w, t, color);
+    C2D_DrawRectSolid(x, y, 0.6f, t, h, color);
+    C2D_DrawRectSolid(x + w - t, y, 0.6f, t, h, color);
+}
+
+/* Aura vermelha de showcase: 3 contornos concentricos ao redor do
+ * quadro (x, y, w, h) — externo translucido, meio, interno vivo.
+ * So aparece nos showcase; injetaveis continuam com o visual
+ * normal. Nas listas de opcoes (seletor) nao ha quadro de sprite,
+ * entao o equivalente e a linha em vermelho + "(vitrine)". */
+static void drawAuraVermelha(float x, float y, float w, float h) {
+    drawRectOutline(x - 5.0f, y - 5.0f, w + 10.0f, h + 10.0f, 1.0f,
+                    C2D_Color32(0xFF, 0x55, 0x55, 0x66));
+    drawRectOutline(x - 3.0f, y - 3.0f, w + 6.0f, h + 6.0f, 2.0f,
+                    C2D_Color32(0xFF, 0x44, 0x44, 0xBB));
+    drawRectOutline(x - 1.0f, y - 1.0f, w + 2.0f, h + 2.0f, 2.0f,
+                    C2D_Color32(0xFF, 0x22, 0x22, 0xFF));
 }
 
 /* Escreve `texto` quebrado em linhas de no maximo `maxChars`
@@ -202,26 +306,258 @@ static void drawLinesFrom(const char* text, int from, int count, float x, float 
     if (bi > 0 && shown < count && line >= from) { buf[bi] = '\0'; drawTextLine(x, y, buf, COL_WHITE); }
 }
 
-static const BuildPokemon* curBuild(void) {
-    if (listType == 0) {
-        if (listSel < 0 || listSel >= LISTA_COMPETITIVO_COUNT) return NULL;
-        return &LISTA_COMPETITIVO[listSel];
+/* ---------- lista de especies/formas (indice filtrado) ---------- */
+
+/* Reconstroi listIdx[] a partir da visao atual (especies/formas),
+ * do tipo (competitivo/historia) e do filtro por letra. */
+static void rebuildListIndex(void) {
+    int i, n = 0;
+    int total = listFormas ? FORMAS_FULL_COUNT : ESPECIES_FULL_COUNT;
+    for (i = 0; i < total; i++) {
+        const char* nome = listFormas ? FORMAS_FULL[i].nome : ESPECIES_FULL[i].nome;
+        if (listSearch && nome[0] != listSearch) continue;
+        listIdx[n++] = i;
     }
-    if (listSel < 0 || listSel >= LISTA_HISTORIA_COUNT) return NULL;
-    return &LISTA_HISTORIA[listSel];
+    listIdxCount = n;
+    if (listSel >= n) listSel = (n > 0) ? n - 1 : 0;
+    if (listSel < 0) listSel = 0;
+}
+
+/* Build da entrada na posicao `pos` (NULL se invalida). Na visao
+ * de formas, o build so e valido quando clonavel == 1; nas demais
+ * formas o build vem zerado (especie 0) e build_e_vitrine() o
+ * trata como vitrine. */
+static const BuildPokemon* listEntryBuild(int pos) {
+    int i;
+    if (pos < 0 || pos >= listIdxCount) return NULL;
+    i = listIdx[pos];
+    if (listFormas) return &FORMAS_FULL[i].build;
+    return (listType == 0) ? &ESPECIES_FULL[i].comp : &ESPECIES_FULL[i].hist;
+}
+
+static int listEntryDex(int pos) {
+    int i;
+    if (pos < 0 || pos >= listIdxCount) return 0;
+    i = listIdx[pos];
+    return listFormas ? FORMAS_FULL[i].dex : ESPECIES_FULL[i].dex;
+}
+
+static const char* listEntryName(int pos) {
+    int i;
+    if (pos < 0 || pos >= listIdxCount) return "?";
+    i = listIdx[pos];
+    return listFormas ? FORMAS_FULL[i].nome : ESPECIES_FULL[i].nome;
+}
+
+static int listEntryVitrine(int pos) {
+    return build_e_vitrine(listEntryBuild(pos), jogo_atual_gen());
+}
+
+/* Forma da entrada selecionada (NULL na visao de especies). */
+static const FormaFull* curForm(void) {
+    int i;
+    if (!listFormas || listSel < 0 || listSel >= listIdxCount) return NULL;
+    i = listIdx[listSel];
+    if (i < 0 || i >= FORMAS_FULL_COUNT) return NULL;
+    return &FORMAS_FULL[i];
+}
+
+static const BuildPokemon* curBuild(void) {
+    return listEntryBuild(listSel);
+}
+
+/* Build efetivo para detalhes/clone: a copia editada, se houver. */
+static const BuildPokemon* effectiveBuild(void) {
+    if (editDirty) return &editBuild;
+    return curBuild();
+}
+
+/* Contagens do cabecalho da lista no jogo atual. */
+static void contarLista(int* total, int* clon, int* vitr) {
+    int gen = jogo_atual_gen();
+    u8 bit = (gen == 6) ? JOGO_GEN6 : JOGO_GEN7;
+    int i, c = 0, t;
+    if (listFormas) {
+        t = FORMAS_FULL_COUNT;
+        for (i = 0; i < t; i++)
+            if (FORMAS_FULL[i].clonavel && (FORMAS_FULL[i].jogos & bit)) c++;
+    } else {
+        t = ESPECIES_FULL_COUNT;
+        for (i = 0; i < t; i++)
+            if (ESPECIES_FULL[i].jogos & bit) c++;
+    }
+    *total = t; *clon = c; *vitr = t - c;
+}
+
+/* L/R: pula para a primeira entrada da proxima/anterior geracao
+ * (fronteiras em GEN_STARTS). Com filtro de letra ativo, pula para
+ * a primeira entrada filtrada daquela geracao. */
+static void listJumpGen(int dir) {
+    int curDex, curGen = 0, g, target, i, pos = -1;
+    if (listIdxCount == 0) return;
+    curDex = listEntryDex(listSel);
+    for (g = 0; g < 9; g++) if (GEN_STARTS[g] <= curDex) curGen = g;
+    if (dir > 0) target = (curGen + 1 < 9) ? GEN_STARTS[curGen + 1] : GEN_STARTS[0];
+    else target = (curGen - 1 >= 0) ? GEN_STARTS[curGen - 1] : GEN_STARTS[8];
+    for (i = 0; i < listIdxCount; i++) {
+        if (listEntryDex(i) >= target) { pos = i; break; }
+    }
+    if (pos < 0) pos = listIdxCount - 1;
+    if (pos >= 0) listSel = pos;
+}
+
+/* ---------- edicao de build / seletor ---------- */
+
+static const char* const EDIT_FIELD_NAMES[7] = {
+    "Golpe 1", "Golpe 2", "Golpe 3", "Golpe 4",
+    "Habilidade", "Nature", "Item"
+};
+
+static const char* itemEditName(u16 id) {
+    int i;
+    for (i = 0; i < ITENS_EDIT_COUNT; i++)
+        if (ITENS_EDIT[i].id == id) return ITENS_EDIT[i].nome;
+    return NULL;
+}
+
+static void editItemDisplay(char* dst, int dstsz, u16 item) {
+    const char* n;
+    if (item == 0) { snprintf(dst, dstsz, "Nenhum"); return; }
+    n = itemEditName(item);
+    if (n) snprintf(dst, dstsz, "%s", n);
+    else snprintf(dst, dstsz, "%s", item_get_name(item));
+}
+
+/* Valor atual do campo `field` do build em edicao, para exibicao. */
+static void editFieldValue(int field, char* dst, int dstsz) {
+    const BuildPokemon* b = &editBuild;
+    if (field <= 3) snprintf(dst, dstsz, "%s", full_move_name(b->moves[field]));
+    else if (field == 4) {
+        if (b->ability_slot == 2) snprintf(dst, dstsz, "%s (oculta)", full_ability_name(b->ability));
+        else snprintf(dst, dstsz, "%s", full_ability_name(b->ability));
+    }
+    else if (field == 5) snprintf(dst, dstsz, "%s", nature_get_name(b->nature));
+    else editItemDisplay(dst, dstsz, b->item);
+}
+
+/* Monta as opcoes do seletor para o campo `pickField`, a partir do
+ * build em edicao e do jogo atual. Golpes: learnset da especie
+ * (LEARN_OFFSET), sem os 3 golpes dos outros slots; vitrine nos
+ * golpes ilegais no jogo atual (inclui MOVE_LATER). Habilidade:
+ * se a forma != 0, so a do proprio build; senao hab1/hab2/oculta
+ * da especie. Nature: as 25, todas legais. Item: "Nenhum" + os 62
+ * itens da tabela (todos Gen 6/7); vitrine nos que nao existem no
+ * jogo atual. */
+static void rebuildPickIndex(void);
+static void buildPickOptions(void) {
+    const BuildPokemon* b = &editBuild;
+    int gen = jogo_atual_gen();
+    u8 bit = (gen == 6) ? JOGO_GEN6 : JOGO_GEN7;
+    int i, n = 0;
+    pickCount = 0; pickSel = 0; pickSearch = 0;
+    if (b->species < 1 || b->species > 1025) { rebuildPickIndex(); return; }
+    if (pickField <= 3) {
+        u32 start = LEARN_OFFSET[b->species];
+        u32 end = LEARN_OFFSET[b->species + 1];
+        for (i = (int)start; i < (int)end && n < 400; i++) {
+            u16 entry = LEARN_MOVES[i];
+            u16 mv = (u16)(entry & 0x1FFF);
+            u8 flags = (u8)((entry >> 13) & 0xFF);
+            int j, dup = 0;
+            if (mv == 0) continue;
+            for (j = 0; j < 4; j++) {
+                if (j != pickField && b->moves[j] == mv) { dup = 1; break; }
+            }
+            if (dup) continue;
+            pickOpts[n].id = mv;
+            pickOpts[n].vitrine = ((flags & bit) == 0) ? 1 : 0;
+            pickOpts[n].slot = 0;
+            n++;
+        }
+    } else if (pickField == 4) {
+        const EspecieFull* esp = &ESPECIES_FULL[b->species - 1];
+        if (b->form != 0) {
+            pickOpts[n].id = b->ability; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++;
+        } else {
+            if (esp->hab1) { pickOpts[n].id = esp->hab1; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++; }
+            if (esp->hab2) { pickOpts[n].id = esp->hab2; pickOpts[n].vitrine = 0; pickOpts[n].slot = 1; n++; }
+            if (esp->hab_oculta) { pickOpts[n].id = esp->hab_oculta; pickOpts[n].vitrine = 0; pickOpts[n].slot = 2; n++; }
+        }
+    } else if (pickField == 5) {
+        for (i = 0; i < 25; i++) { pickOpts[n].id = (u16)i; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++; }
+    } else if (pickField == 6) {
+        pickOpts[n].id = 0; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++;
+        for (i = 0; i < ITENS_EDIT_COUNT && n < 400; i++) {
+            pickOpts[n].id = ITENS_EDIT[i].id;
+            pickOpts[n].vitrine = ((ITENS_EDIT[i].jogos & bit) == 0) ? 1 : 0;
+            pickOpts[n].slot = 0;
+            n++;
+        }
+    }
+    pickCount = n;
+    rebuildPickIndex();
+}
+
+static void pickOptName(int opt, char* dst, int dstsz) {
+    const PickOpt* o = &pickOpts[opt];
+    const char* n;
+    if (pickField <= 3) n = full_move_name(o->id);
+    else if (pickField == 4) n = full_ability_name(o->id);
+    else if (pickField == 5) n = nature_get_name((u8)o->id);
+    else if (o->id == 0) n = "Nenhum";
+    else {
+        n = itemEditName(o->id);
+        if (!n) n = item_get_name(o->id);
+    }
+    snprintf(dst, dstsz, "%s", n ? n : "?");
+}
+
+static void rebuildPickIndex(void) {
+    int i, n = 0;
+    char nm[64];
+    for (i = 0; i < pickCount; i++) {
+        pickOptName(i, nm, sizeof(nm));
+        if (pickSearch && nm[0] != pickSearch) continue;
+        pickIdx[n++] = i;
+    }
+    pickIdxCount = n;
+    if (pickSel >= n) pickSel = (n > 0) ? n - 1 : 0;
+    if (pickSel < 0) pickSel = 0;
+}
+
+/* 1 se a opcao e o valor atual do campo em edicao. */
+static int pickOptIsCurrent(int opt) {
+    u16 id = pickOpts[opt].id;
+    if (pickField <= 3) return editBuild.moves[pickField] == id;
+    if (pickField == 4) return editBuild.ability == id;
+    if (pickField == 5) return editBuild.nature == (u8)id;
+    return editBuild.item == id;
+}
+
+/* Aplica a opcao escolhida ao build em edicao. */
+static void applyPickOption(int opt) {
+    PickOpt* o = &pickOpts[opt];
+    if (pickField <= 3) editBuild.moves[pickField] = o->id;
+    else if (pickField == 4) { editBuild.ability = o->id; editBuild.ability_slot = o->slot; }
+    else if (pickField == 5) editBuild.nature = (u8)o->id;
+    else if (pickField == 6) editBuild.item = o->id;
+    editDirty = 1;
 }
 
 /* Dex do sprite a mostrar na tela atual (0 = nenhum sprite).
- * Formas usam o sprite da especie base (ver sprite.c). */
+ * Formas usam o sprite da especie base (ver sprite.c). Na lista e
+ * nos detalhes, o dex vem da entrada selecionada (nao do build,
+ * que e zerado nas formas so de vitrine). */
 static u16 spriteDexAtual(void) {
-    const BuildPokemon* b;
     switch (screen) {
     case SCR_LIST:
     case SCR_BUILD:
     case SCR_CLONE_DEST:
     case SCR_CLONE_SLOT:
-        b = curBuild();
-        return b ? b->species : 0;
+        return (u16)listEntryDex(listSel);
+    case SCR_EDIT:
+    case SCR_PICK:
+        return editBuild.species;
     case SCR_PARTY:
         if (!curBuf || partySel < 0 || partySel >= 6) return 0;
         return curParty[partySel].empty ? 0 : curParty[partySel].species;
@@ -465,6 +801,14 @@ static int doClone(const BuildPokemon* b, int dest, int slot) {
     struct tm* tmv;
     int r, box = 0, bslot = 0;
     if (!b || !curBuf || !curGame) return -1;
+    /* TRAVA DE VITRINE (garantia final): antes de qualquer backup
+     * ou escrita, recusa builds showcase no jogo atual. A tela de
+     * detalhes ja recusa antes, mas esta trava protege todos os
+     * caminhos que chegam aqui. Nao escreve nada. */
+    if (build_e_vitrine(b, jogo_atual_gen())) {
+        setMsg("So de vitrine neste jogo. Nao pode clonar.", COL_RED);
+        return -1;
+    }
     if (!saves[curSaveIdx].versionKnown) {
         setMsg("Jogo nao identificado (pasta sem title ID). Clone bloqueado.", COL_RED);
         return -1;
@@ -549,19 +893,26 @@ static void drawTop(void) {
                 drawTextLine(8.0f, 45.0f + (float)i * (float)TOP_STEP, buf,
                              (i == menuSel) ? COL_GREEN : COL_WHITE);
             }
+            /* Musica de fundo (PKSM 6.x, Mewmore): A muta/desmuta.
+             * Nao conflita com nenhum controle (A confirma aqui). */
+            snprintf(buf, sizeof(buf), "%s Musica: %s",
+                     (menuSel == 4) ? ">" : " ",
+                     audio_is_muted() ? "desligada" : "ligada");
+            drawTextLine(8.0f, 45.0f + 4.0f * (float)TOP_STEP, buf,
+                         (menuSel == 4) ? COL_GREEN : COL_WHITE);
         }
-        drawTextLine(8.0f, 97.0f, sep, COL_GRAY);
-        drawTextLine(8.0f, 110.0f, "X/Y, ORAS, Sun/Moon, Ultra Sun/Moon", COL_YELLOW);
-        drawTextLine(8.0f, 123.0f, "Saves do Checkpoint (arquivo \"main\").", COL_WHITE);
+        drawTextLine(8.0f, 110.0f, sep, COL_GRAY);
+        drawTextLine(8.0f, 123.0f, "X/Y, ORAS, Sun/Moon, Ultra Sun/Moon", COL_YELLOW);
+        drawTextLine(8.0f, 136.0f, "Saves do Checkpoint (arquivo \"main\").", COL_WHITE);
         if (curBuf && curGame) {
             snprintf(buf, sizeof(buf), "Save carregado: %s", curGame->name);
             truncLine(buf, buf, 60);
-            drawTextLine(8.0f, 136.0f, buf, COL_GREEN);
+            drawTextLine(8.0f, 149.0f, buf, COL_GREEN);
             snprintf(buf, sizeof(buf), "Treinador: %s", curParty[0].empty ? "?" : curParty[0].ot_name);
             truncLine(buf, buf, 60);
-            drawTextLine(8.0f, 149.0f, buf, COL_WHITE);
+            drawTextLine(8.0f, 162.0f, buf, COL_WHITE);
         } else {
-            drawTextLine(8.0f, 136.0f, "Nenhum save carregado.", COL_GRAY);
+            drawTextLine(8.0f, 149.0f, "Nenhum save carregado.", COL_GRAY);
         }
         break;
     case SCR_SAVES:
@@ -640,78 +991,235 @@ static void drawTop(void) {
         drawTextLine(8.0f, 223.0f, "o save a cada edicao. Se recusar, Y restaura o .bak.", COL_YELLOW);
         drawSpriteOuPlaceholder(300.0f, 6.0f, 88.0f);
         break;
-    case SCR_LIST:
-        drawTextLine(8.0f, 6.0f, (listType == 0) ? "LISTA COMPETITIVO" : "LISTA HISTORIA / POS-GAME", COL_DARK);
-        drawTextLine(8.0f, 19.0f, sep, COL_GRAY);
-        {
-            int count = (listType == 0) ? LISTA_COMPETITIVO_COUNT : LISTA_HISTORIA_COUNT;
-            int page = listSel / 10, start = page * 10, end = start + 10;
-            if (end > count) end = count;
-            snprintf(buf, sizeof(buf), "Pagina %d/%d  (%d builds)", page + 1, (count + 9) / 10, count);
-            drawTextLine(8.0f, 32.0f, buf, COL_WHITE);
-            for (i = start; i < end; i++) {
-                const BuildPokemon* b = (listType == 0) ? &LISTA_COMPETITIVO[i] : &LISTA_HISTORIA[i];
-                snprintf(buf, sizeof(buf), "%s %s (Nv %d)", (i == listSel) ? ">" : " ", b->name, b->level);
-                drawTextLine(8.0f, 45.0f + (float)(i - start) * (float)TOP_STEP, buf,
-                             (i == listSel) ? COL_GREEN : COL_WHITE);
+    case SCR_LIST: {
+        int page, start, end, pages, total, clon, vitr;
+        if (listFormas) drawTextLine(8.0f, 6.0f, "LISTA FORMAS", COL_DARK);
+        else drawTextLine(8.0f, 6.0f, (listType == 0) ? "LISTA COMPETITIVO" : "LISTA HISTORIA / POS-GAME", COL_DARK);
+        /* Jogo atual + filtro de letra. */
+        if (curBuf && curGame) snprintf(buf, sizeof(buf), "Jogo: %s (Gen %d)", curGame->name, curGame->gen);
+        else snprintf(buf, sizeof(buf), "Sem save — visao Gen 7");
+        if (listSearch) {
+            char tmp[192];
+            snprintf(tmp, sizeof(tmp), "%s  Filtro: %c", buf, listSearch);
+            snprintf(buf, sizeof(buf), "%s", tmp);
+        }
+        truncLine(buf, buf, 60);
+        drawTextLine(8.0f, 19.0f, buf, COL_WHITE);
+        contarLista(&total, &clon, &vitr);
+        page = (listIdxCount > 0) ? listSel / 10 : 0;
+        pages = (listIdxCount + 9) / 10;
+        if (pages < 1) pages = 1;
+        if (listFormas)
+            snprintf(buf, sizeof(buf), "%d formas — %d clonavels / %d vitrine — Pag %d/%d",
+                     total, clon, vitr, page + 1, pages);
+        else
+            snprintf(buf, sizeof(buf), "%d especies — %d clonaveis / %d vitrine — Pag %d/%d",
+                     total, clon, vitr, page + 1, pages);
+        drawTextLine(8.0f, 32.0f, buf, COL_WHITE);
+        start = page * 10; end = start + 10;
+        if (end > listIdxCount) end = listIdxCount;
+        for (i = start; i < end; i++) {
+            float y1 = 45.0f + (float)(i - start) * (float)TOP_STEP;
+            int vit = listEntryVitrine(i);
+            snprintf(buf, sizeof(buf), "%s #%04d %s", (i == listSel) ? ">" : " ",
+                     listEntryDex(i), listEntryName(i));
+            truncLine(buf, buf, 44);
+            drawTextLine(8.0f, y1, buf, (i == listSel) ? COL_GREEN : COL_WHITE);
+            if (vit) {
+                /* "[VITRINE]" em vermelho apos o nome (~6.4 px/char). */
+                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
+                drawTextLine(sx, y1, "[VITRINE]", COL_RED);
             }
         }
+        if (listIdxCount == 0)
+            drawTextLine(8.0f, 45.0f, "Nada com essa letra. X limpa o filtro.", COL_RED);
         drawTextLine(8.0f, 178.0f, sep, COL_GRAY);
-        drawTextLine(8.0f, 191.0f, "A: ver detalhes e clonar", COL_WHITE);
-        drawSpriteOuPlaceholder(296.0f, 32.0f, 96.0f);
+        if (letterMode) {
+            snprintf(buf, sizeof(buf), "Escolha a letra: %c", pickLetter);
+            drawTextLine(8.0f, 191.0f, buf, COL_YELLOW);
+        } else if (listFormas) {
+            drawTextLine(8.0f, 191.0f, "A: detalhes  SELECT: especies  Y: busca", COL_WHITE);
+        } else {
+            drawTextLine(8.0f, 191.0f, "A: detalhes  SELECT: formas  Y: busca", COL_WHITE);
+        }
+        /* Sprite do selecionado, com aura vermelha se for vitrine. */
+        drawSpriteOuPlaceholder(296.0f, 45.0f, 96.0f);
+        if (listIdxCount > 0 && listEntryVitrine(listSel))
+            drawAuraVermelha(296.0f, 45.0f, 96.0f, 96.0f);
         break;
-    case SCR_BUILD:
-        {
-            const BuildPokemon* b = curBuild();
-            float y;
-            if (!b) { drawTextLine(8.0f, 6.0f, "Build invalida.", COL_RED); break; }
-            truncLine(buf, b->name, 60);
+    }
+    case SCR_BUILD: {
+        const BuildPokemon* b = effectiveBuild();
+        const FormaFull* f = curForm();
+        const EspecieFull* esp = NULL;
+        int vitrine, curado = 0;
+        float y;
+        if (!b) { drawTextLine(8.0f, 6.0f, "Build invalida.", COL_RED); break; }
+        if (b->species >= 1 && b->species <= 1025) esp = &ESPECIES_FULL[b->species - 1];
+        vitrine = build_e_vitrine(b, jogo_atual_gen());
+        /* Build curado: descricao real, sem o prefixo [gerado]. */
+        if (b->desc && b->desc[0] && strncmp(b->desc, "[gerado]", 8) != 0) curado = 1;
+        if (b->species == 0 && f != NULL) {
+            /* Forma so de vitrine (build zerado, sem clone): mostra
+             * a info da forma, nao os campos do build. */
+            truncLine(buf, f->nome, 56);
             drawTextLine(8.0f, 6.0f, buf, COL_DARK);
             drawSpriteOuPlaceholder(8.0f, 24.0f, 88.0f);
+            drawAuraVermelha(8.0f, 24.0f, 88.0f, 88.0f);
             y = 24.0f;
-            snprintf(buf, sizeof(buf), "Especie: %s  Nv %d%s",
-                   pokemon_get_name(b->species), b->level, b->shiny ? " SHINY" : "");
+            snprintf(buf, sizeof(buf), "Especie: %s  #%04d", pokemon_get_name(f->dex), f->dex);
             drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-            snprintf(buf, sizeof(buf), "Nature: %s", nature_get_name(b->nature));
-            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-            /* A habilidade do clone vem do SLOT (tabela Personal do
-             * save), nao do ID da lista. Gengar e o unico da lista
-             * cuja habilidade muda de geracao: Levitate (26) em
-             * Gen 6, Cursed Body (130) em Gen 7. Sem save carregado,
-             * mostra a da lista (Gen 6). */
-            {
-                u16 dispAbility = b->ability;
-                if (b->species == 94 && b->ability_slot == 0 && curGame && curGame->gen == 7)
-                    dispAbility = 130; /* Cursed Body */
-                snprintf(buf, sizeof(buf), "Ability: %s%s", ability_get_name(dispAbility),
-                       b->ability_slot == 2 ? " (oculta)" : "");
+            if (f->dex >= 1 && f->dex <= 1025) {
+                const EspecieFull* fe = &ESPECIES_FULL[f->dex - 1];
+                if (fe->tipo2 == 0xFF) snprintf(buf, sizeof(buf), "Tipos: %s", TIPO_NOMES[fe->tipo1]);
+                else snprintf(buf, sizeof(buf), "Tipos: %s/%s", TIPO_NOMES[fe->tipo1], TIPO_NOMES[fe->tipo2]);
                 drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-                y = escrever_quebrado(ability_get_desc(dispAbility), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
             }
-            snprintf(buf, sizeof(buf), "Item: %s", b->item ? item_get_name(b->item) : "Nenhum");
+            snprintf(buf, sizeof(buf), "Jogos: %s", f->jogos_txt);
             drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-            if (b->item) y = escrever_quebrado(item_get_desc(b->item), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
-            snprintf(buf, sizeof(buf), "Golpes: %s, %s, %s, %s",
-                   move_get_name(b->moves[0]), move_get_name(b->moves[1]),
-                   move_get_name(b->moves[2]), move_get_name(b->moves[3]));
-            y = escrever_quebrado(buf, 104.0f, y, 46, COL_WHITE, (float)TOP_STEP);
-            snprintf(buf, sizeof(buf), "IVs: %d/%d/%d/%d/%d/%d", b->ivs[0], b->ivs[1], b->ivs[2], b->ivs[3], b->ivs[4], b->ivs[5]);
+            drawTextLine(104.0f, y, "SO DE VITRINE — nao pode clonar", COL_RED); y += (float)TOP_STEP;
+            drawTextLine(104.0f, y, "neste jogo.", COL_RED); y += (float)TOP_STEP;
+            escrever_quebrado("Esta forma nao tem build de clone neste jogo. Ela fica na lista so para consulta.", 104.0f, y, 46, COL_GRAY, (float)TOP_STEP);
+            break;
+        }
+        snprintf(buf, sizeof(buf), "%s%s", b->name, curado ? " [curado]" : "");
+        truncLine(buf, buf, 56);
+        drawTextLine(8.0f, 6.0f, buf, COL_DARK);
+        drawSpriteOuPlaceholder(8.0f, 24.0f, 88.0f);
+        if (vitrine) drawAuraVermelha(8.0f, 24.0f, 88.0f, 88.0f);
+        y = 24.0f;
+        snprintf(buf, sizeof(buf), "Especie: %s  Nv %d%s",
+               pokemon_get_name(b->species), b->level, b->shiny ? " SHINY" : "");
+        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+        if (esp) {
+            char tj[64];
+            if (esp->tipo2 == 0xFF) snprintf(tj, sizeof(tj), "Tipos: %s", TIPO_NOMES[esp->tipo1]);
+            else snprintf(tj, sizeof(tj), "Tipos: %s/%s", TIPO_NOMES[esp->tipo1], TIPO_NOMES[esp->tipo2]);
+            if (f) snprintf(buf, sizeof(buf), "%s  Jogos: %s", tj, f->jogos_txt);
+            else snprintf(buf, sizeof(buf), "%s  Jogos: %s", tj, jogos_txt(esp->jogos));
             drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-            snprintf(buf, sizeof(buf), "EVs: %d HP %d Atk %d Def %d Spe %d SpA %d SpD",
-                   b->evs[0], b->evs[1], b->evs[2], b->evs[3], b->evs[4], b->evs[5]);
+        }
+        if (vitrine) {
+            drawTextLine(104.0f, y, "SO DE VITRINE — nao pode clonar", COL_RED); y += (float)TOP_STEP;
+            drawTextLine(104.0f, y, "neste jogo.", COL_RED); y += (float)TOP_STEP;
+        }
+        snprintf(buf, sizeof(buf), "Nature: %s", nature_get_name(b->nature));
+        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+        /* A habilidade do clone vem do SLOT (tabela Personal do
+         * save), nao do ID da lista. Gengar e o unico da lista
+         * cuja habilidade muda de geracao: Levitate (26) em
+         * Gen 6, Cursed Body (130) em Gen 7. Sem save carregado,
+         * mostra a da lista (Gen 6). */
+        {
+            u16 dispAbility = b->ability;
+            if (b->species == 94 && b->ability_slot == 0 && curGame && curGame->gen == 7)
+                dispAbility = 130; /* Cursed Body */
+            snprintf(buf, sizeof(buf), "Ability: %s%s", ability_get_name(dispAbility),
+                   b->ability_slot == 2 ? " (oculta)" : "");
             drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-            /* Descricao da build em largura total, abaixo do sprite.
-             * (As descricoes de nature e item ficaram so na
-             * enciclopedia — nao cabiam aqui com o sprite.) */
-            if (y < 120.0f) y = 120.0f;
-            escrever_quebrado(b->desc, 8.0f, y, 62, COL_CYAN, (float)TOP_STEP);
+            y = escrever_quebrado(ability_get_desc(dispAbility), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
+        }
+        snprintf(buf, sizeof(buf), "Item: %s", b->item ? item_get_name(b->item) : "Nenhum");
+        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+        if (b->item) y = escrever_quebrado(item_get_desc(b->item), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
+        snprintf(buf, sizeof(buf), "Golpes: %s, %s, %s, %s",
+               full_move_name(b->moves[0]), full_move_name(b->moves[1]),
+               full_move_name(b->moves[2]), full_move_name(b->moves[3]));
+        y = escrever_quebrado(buf, 104.0f, y, 46, COL_WHITE, (float)TOP_STEP);
+        snprintf(buf, sizeof(buf), "IVs: %d/%d/%d/%d/%d/%d", b->ivs[0], b->ivs[1], b->ivs[2], b->ivs[3], b->ivs[4], b->ivs[5]);
+        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+        snprintf(buf, sizeof(buf), "EVs: %d HP %d Atk %d Def %d Spe %d SpA %d SpD",
+               b->evs[0], b->evs[1], b->evs[2], b->evs[3], b->evs[4], b->evs[5]);
+        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+        /* Descricao da build em largura total, abaixo do sprite.
+         * (As descricoes de nature e item ficaram so na
+         * enciclopedia — nao cabiam aqui com o sprite.) */
+        if (y < 120.0f) y = 120.0f;
+        escrever_quebrado(b->desc, 8.0f, y, 62, COL_CYAN, (float)TOP_STEP);
+        break;
+    }
+    case SCR_EDIT: {
+        char val[64];
+        int fld;
+        drawTextLine(8.0f, 6.0f, "EDITAR BUILD", COL_DARK);
+        snprintf(buf, sizeof(buf), "%s  Nv %d%s", pokemon_get_name(editBuild.species),
+                 editBuild.level, editBuild.shiny ? " SHINY" : "");
+        truncLine(buf, buf, 48);
+        drawTextLine(8.0f, 19.0f, buf, COL_WHITE);
+        drawSpriteOuPlaceholder(344.0f, 6.0f, 48.0f);
+        for (fld = 0; fld < 7; fld++) {
+            editFieldValue(fld, val, sizeof(val));
+            snprintf(buf, sizeof(buf), "%s %s: %s", (fld == editSel) ? ">" : " ",
+                     EDIT_FIELD_NAMES[fld], val);
+            truncLine(buf, buf, 48);
+            drawTextLine(8.0f, 45.0f + (float)fld * (float)TOP_STEP, buf,
+                         (fld == editSel) ? COL_GREEN : COL_WHITE);
+        }
+        if (editDirty)
+            drawTextLine(8.0f, 45.0f + 7.0f * (float)TOP_STEP, "Build editada — Y restaura a original.", COL_YELLOW);
+        else
+            drawTextLine(8.0f, 45.0f + 7.0f * (float)TOP_STEP, "Build original (sem edicoes).", COL_GRAY);
+        break;
+    }
+    case SCR_PICK: {
+        char val[64], nm[64];
+        int page, start, end, pages;
+        snprintf(buf, sizeof(buf), "ESCOLHER: %s", EDIT_FIELD_NAMES[pickField]);
+        drawTextLine(8.0f, 6.0f, buf, COL_DARK);
+        editFieldValue(pickField, val, sizeof(val));
+        snprintf(buf, sizeof(buf), "%s — Atual: %s", pokemon_get_name(editBuild.species), val);
+        truncLine(buf, buf, 60);
+        drawTextLine(8.0f, 19.0f, buf, COL_WHITE);
+        page = (pickIdxCount > 0) ? pickSel / 10 : 0;
+        start = page * 10; end = start + 10;
+        if (end > pickIdxCount) end = pickIdxCount;
+        pages = (pickIdxCount + 9) / 10;
+        if (pages < 1) pages = 1;
+        if (pickSearch)
+            snprintf(buf, sizeof(buf), "Pagina %d/%d  (%d opcoes)  Filtro: %c",
+                     page + 1, pages, pickIdxCount, pickSearch);
+        else
+            snprintf(buf, sizeof(buf), "Pagina %d/%d  (%d opcoes)",
+                     page + 1, pages, pickIdxCount);
+        drawTextLine(8.0f, 32.0f, buf, COL_WHITE);
+        for (i = start; i < end; i++) {
+            float y1 = 45.0f + (float)(i - start) * (float)TOP_STEP;
+            int opt = pickIdx[i];
+            u32 cor;
+            pickOptName(opt, nm, sizeof(nm));
+            snprintf(buf, sizeof(buf), "%s %s", (i == pickSel) ? ">" : " ", nm);
+            truncLine(buf, buf, 44);
+            if (i == pickSel) cor = COL_GREEN;
+            else if (pickOpts[opt].vitrine) cor = COL_RED;
+            else cor = COL_WHITE;
+            drawTextLine(8.0f, y1, buf, cor);
+            /* Sufixo em vermelho (vitrine) ou ciano (valor atual).
+             * O equivalente da aura aqui: nao ha quadro de sprite
+             * nesta lista de opcoes. */
+            if (pickOpts[opt].vitrine) {
+                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
+                drawTextLine(sx, y1, "(vitrine)", COL_RED);
+            } else if (pickOptIsCurrent(opt)) {
+                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
+                drawTextLine(sx, y1, "(atual)", COL_CYAN);
+            }
+        }
+        if (pickIdxCount == 0)
+            drawTextLine(8.0f, 45.0f, "Nada com essa letra. X limpa o filtro.", COL_RED);
+        drawTextLine(8.0f, 178.0f, sep, COL_GRAY);
+        if (letterMode) {
+            snprintf(buf, sizeof(buf), "Escolha a letra: %c", pickLetter);
+            drawTextLine(8.0f, 191.0f, buf, COL_YELLOW);
+        } else {
+            drawTextLine(8.0f, 191.0f, "A: escolher  B: cancelar  Y: busca", COL_WHITE);
         }
         break;
+    }
     case SCR_CLONE_DEST:
         drawTextLine(8.0f, 6.0f, "CLONAR PARA ONDE?", COL_DARK);
         drawTextLine(8.0f, 19.0f, sep, COL_GRAY);
         {
-            const BuildPokemon* b = curBuild();
+            const BuildPokemon* b = effectiveBuild();
             if (b) { snprintf(buf, sizeof(buf), "Pokemon: %s", b->name); drawTextLine(8.0f, 32.0f, buf, COL_WHITE); }
             snprintf(buf, sizeof(buf), "%s Time (escolher o slot)", (cloneDestSel == 0) ? ">" : " ");
             drawTextLine(8.0f, 58.0f, buf, (cloneDestSel == 0) ? COL_GREEN : COL_WHITE);
@@ -783,8 +1291,15 @@ static void drawTop(void) {
 
 static void drawBottom(void) {
     float y = 8.0f;
+    char buf[192];
     drawTextLine(8.0f, y, "--- CONTROLES ---", COL_CYAN); y += (float)BOT_STEP;
-    switch (screen) {
+    if (letterMode && (screen == SCR_LIST || screen == SCR_PICK)) {
+        /* Modal de escolha de letra (padrao do Comparator). */
+        snprintf(buf, sizeof(buf), "Letra: %c", pickLetter);
+        drawTextLine(8.0f, y, buf, COL_YELLOW); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "Cima/Baixo: muda a letra", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: filtrar   B: cancelar   X: limpar", COL_WHITE); y += (float)BOT_STEP;
+    } else switch (screen) {
     case SCR_MENU:
         drawTextLine(8.0f, y, "Cima/Baixo: escolher", COL_WHITE); y += (float)BOT_STEP;
         drawTextLine(8.0f, y, "A: abrir   START: sair", COL_WHITE); y += (float)BOT_STEP;
@@ -803,12 +1318,43 @@ static void drawBottom(void) {
         break;
     case SCR_LIST:
         drawTextLine(8.0f, y, "Cima/Baixo: escolher (10 por pagina)", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "A: detalhes   B: voltar", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "START: sair", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "L/R: pular geracao   SELECT: especies/formas", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "Y: busca por letra   X: limpar filtro", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: detalhes   B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
+        if (!curBuf || !curGame) {
+            drawTextLine(8.0f, y, "Sem save: visao Gen 7. Carregue um save p/ clonar.", COL_YELLOW); y += (float)BOT_STEP;
+        }
         break;
-    case SCR_BUILD:
-        drawTextLine(8.0f, y, "A: CLONAR p/ o save (2x p/ confirmar)", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "B: voltar p/ a lista   START: sair", COL_WHITE); y += (float)BOT_STEP;
+    case SCR_BUILD: {
+        const BuildPokemon* b = effectiveBuild();
+        if (build_e_vitrine(b, jogo_atual_gen())) {
+            drawTextLine(8.0f, y, "So de vitrine neste jogo. Nao pode clonar.", COL_RED); y += (float)BOT_STEP;
+            drawTextLine(8.0f, y, "B: voltar p/ a lista   START: sair", COL_WHITE); y += (float)BOT_STEP;
+        } else {
+            drawTextLine(8.0f, y, "A: CLONAR p/ o save (2x p/ confirmar)", COL_WHITE); y += (float)BOT_STEP;
+            if (!curBuf || !curGame)
+                drawTextLine(8.0f, y, "X: editar (carregue um save primeiro)", COL_GRAY);
+            else
+                drawTextLine(8.0f, y, "X: editar build   B: voltar   START: sair", COL_WHITE);
+            y += (float)BOT_STEP;
+        }
+        break;
+    }
+    case SCR_EDIT:
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher o campo", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: escolher   B: voltar (mantem edicoes)", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "Y: restaurar build original   START: sair", COL_WHITE); y += (float)BOT_STEP;
+        break;
+    case SCR_PICK:
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher (10 por pagina)", COL_WHITE); y += (float)BOT_STEP;
+        if (pickField <= 3)
+            drawTextLine(8.0f, y, "Os outros 3 golpes nao aparecem aqui.", COL_YELLOW);
+        else
+            drawTextLine(8.0f, y, "Vermelho = vitrine (nao pode escolher).", COL_YELLOW);
+        y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: escolher   B: cancelar", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "Y: busca por letra   X: limpar filtro", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_CLONE_DEST:
         drawTextLine(8.0f, y, "Cima/Baixo: escolher", COL_WHITE); y += (float)BOT_STEP;
@@ -859,6 +1405,7 @@ static void cancelConfirm(void) { needConfirm = 0; confirmKind = CONF_NONE; }
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
     int romfsOk;
+    char tmpMsg[160];
     gfxInitDefault();
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
     C2D_Init(C2D_DEFAULT_MAX_OBJECTS);
@@ -871,6 +1418,10 @@ int main(int argc, char** argv) {
      * tabelas Personal de romfs:/personal/ (ver PKSMCORE_CONFIG.h).
      * Sem romfs, clone/nivel 100 falham e o .bak e restaurado. */
     romfsOk = (romfsInit() == 0);
+    /* Musica de fundo (PKSM 6.x, Mewmore): inicia o NDSP e a thread
+     * de audio. Nunca trava a abertura nem o save: se falhar, o app
+     * continua normal, sem musica. */
+    audio_init();
     scanSaves();
     if (!romfsOk) setMsg("AVISO: romfs nao montado! Clone e nivel 100 vao falhar.", COL_RED);
     else if (saveCount == 0) setMsg("Nenhum save. Abra o Checkpoint e faca backup.", COL_RED);
@@ -881,18 +1432,59 @@ int main(int argc, char** argv) {
         hidScanInput();
         u32 kDown = hidKeysDown();
         int acted = 0;
+        /* Modal de busca por letra ativo na lista ou no seletor:
+         * consome as teclas antes do tratamento normal da tela. */
+        int inLetter = letterMode && (screen == SCR_LIST || screen == SCR_PICK);
 
         if ((kDown & KEY_START) != 0) break;
 
+        if (inLetter) {
+            if ((kDown & KEY_DUP) != 0) {
+                pickLetter = (pickLetter == 'A') ? 'Z' : (char)(pickLetter - 1);
+                acted = 1;
+            }
+            if ((kDown & KEY_DDOWN) != 0) {
+                pickLetter = (pickLetter == 'Z') ? 'A' : (char)(pickLetter + 1);
+                acted = 1;
+            }
+            if ((kDown & KEY_A) != 0) {
+                letterMode = 0;
+                if (screen == SCR_LIST) {
+                    listSearch = pickLetter;
+                    rebuildListIndex();
+                    listSel = 0;
+                    snprintf(tmpMsg, sizeof(tmpMsg), "Filtro: %c (%d)", pickLetter, listIdxCount);
+                } else {
+                    pickSearch = pickLetter;
+                    rebuildPickIndex();
+                    pickSel = 0;
+                    snprintf(tmpMsg, sizeof(tmpMsg), "Filtro: %c (%d)", pickLetter, pickIdxCount);
+                }
+                setMsg(tmpMsg, COL_YELLOW);
+                cancelConfirm(); acted = 1;
+            }
+            if ((kDown & KEY_B) != 0) {
+                letterMode = 0;
+                setMsg("Busca por letra cancelada.", COL_GRAY);
+                cancelConfirm(); acted = 1;
+            }
+            if ((kDown & KEY_X) != 0) {
+                letterMode = 0;
+                if (screen == SCR_LIST) { listSearch = 0; rebuildListIndex(); listSel = 0; }
+                else { pickSearch = 0; rebuildPickIndex(); pickSel = 0; }
+                setMsg("Filtro limpo.", COL_GREEN);
+                cancelConfirm(); acted = 1;
+            }
+        } else {
+
         if ((kDown & KEY_DUP) != 0) {
             switch (screen) {
-            case SCR_MENU: menuSel = (menuSel + 3) % 4; break;
+            case SCR_MENU: menuSel = (menuSel + 4) % 5; break;
             case SCR_SAVES: if (saveCount > 0) saveSel = (saveSel + saveCount - 1) % saveCount; break;
             case SCR_PARTY: partySel = (partySel + 5) % 6; break;
-            case SCR_LIST: {
-                int c = (listType == 0) ? LISTA_COMPETITIVO_COUNT : LISTA_HISTORIA_COUNT;
-                listSel = (listSel + c - 1) % c; break;
-            }
+            case SCR_LIST: if (listIdxCount > 0) listSel = (listSel + listIdxCount - 1) % listIdxCount; break;
+            case SCR_EDIT: editSel = (editSel + 6) % 7; break;
+            case SCR_PICK: if (pickIdxCount > 0) pickSel = (pickSel + pickIdxCount - 1) % pickIdxCount; break;
             case SCR_CLONE_DEST: cloneDestSel = (cloneDestSel + 1) % 2; break;
             case SCR_CLONE_SLOT: cloneSlotSel = (cloneSlotSel + 5) % 6; break;
             case SCR_AJUDA: ajudaSel = (ajudaSel + AJUDA_N_TOPICOS) % (AJUDA_N_TOPICOS + 1); break;
@@ -903,13 +1495,12 @@ int main(int argc, char** argv) {
         }
         if ((kDown & KEY_DDOWN) != 0) {
             switch (screen) {
-            case SCR_MENU: menuSel = (menuSel + 1) % 4; break;
+            case SCR_MENU: menuSel = (menuSel + 1) % 5; break;
             case SCR_SAVES: if (saveCount > 0) saveSel = (saveSel + 1) % saveCount; break;
             case SCR_PARTY: partySel = (partySel + 1) % 6; break;
-            case SCR_LIST: {
-                int c = (listType == 0) ? LISTA_COMPETITIVO_COUNT : LISTA_HISTORIA_COUNT;
-                listSel = (listSel + 1) % c; break;
-            }
+            case SCR_LIST: if (listIdxCount > 0) listSel = (listSel + 1) % listIdxCount; break;
+            case SCR_EDIT: editSel = (editSel + 1) % 7; break;
+            case SCR_PICK: if (pickIdxCount > 0) pickSel = (pickSel + 1) % pickIdxCount; break;
             case SCR_CLONE_DEST: cloneDestSel = (cloneDestSel + 1) % 2; break;
             case SCR_CLONE_SLOT: cloneSlotSel = (cloneSlotSel + 1) % 6; break;
             case SCR_AJUDA: ajudaSel = (ajudaSel + 1) % (AJUDA_N_TOPICOS + 1); break;
@@ -921,6 +1512,15 @@ int main(int argc, char** argv) {
             case SCR_TM: tmSel = (tmSel + 1) % 100; break;
             }
             cancelConfirm(); acted = 1;
+        }
+
+        /* L/R na lista: pula para a primeira entrada da geracao
+         * seguinte/anterior. */
+        if ((kDown & KEY_L) != 0) {
+            if (screen == SCR_LIST) { listJumpGen(-1); cancelConfirm(); acted = 1; }
+        }
+        if ((kDown & KEY_R) != 0) {
+            if (screen == SCR_LIST) { listJumpGen(1); cancelConfirm(); acted = 1; }
         }
 
         if ((kDown & KEY_X) != 0) {
@@ -939,6 +1539,36 @@ int main(int argc, char** argv) {
                     doToggleShiny(partySel);
                 }
                 acted = 1;
+            } else if (screen == SCR_BUILD) {
+                /* X = editar o build (so se injetavel e com save). */
+                const BuildPokemon* b = effectiveBuild();
+                if (build_e_vitrine(b, jogo_atual_gen())) {
+                    setMsg("So de vitrine neste jogo.", COL_RED);
+                } else if (!curBuf || !curGame) {
+                    setMsg("Carregue um save primeiro p/ editar (as opcoes dependem do jogo).", COL_RED);
+                } else {
+                    if (!editDirty) editBuild = *curBuild();
+                    editSel = 0;
+                    screen = SCR_EDIT;
+                    setMsg("Edite o build. A escolhe, Y restaura.", COL_CYAN);
+                }
+                cancelConfirm(); acted = 1;
+            } else if (screen == SCR_LIST) {
+                if (listSearch) {
+                    listSearch = 0;
+                    rebuildListIndex();
+                    listSel = 0;
+                    setMsg("Filtro limpo.", COL_GREEN);
+                }
+                cancelConfirm(); acted = 1;
+            } else if (screen == SCR_PICK) {
+                if (pickSearch) {
+                    pickSearch = 0;
+                    rebuildPickIndex();
+                    pickSel = 0;
+                    setMsg("Filtro limpo.", COL_GREEN);
+                }
+                cancelConfirm(); acted = 1;
             }
         }
 
@@ -953,6 +1583,13 @@ int main(int argc, char** argv) {
                     doMoneyMax();
                 }
                 acted = 1;
+            } else if (screen == SCR_LIST) {
+                /* SELECT alterna especies <-> formas. */
+                listFormas = listFormas ? 0 : 1;
+                listSel = 0;
+                rebuildListIndex();
+                setMsg(listFormas ? "Visao: FORMAS." : "Visao: ESPECIES.", COL_CYAN);
+                cancelConfirm(); acted = 1;
             }
         }
 
@@ -961,9 +1598,19 @@ int main(int argc, char** argv) {
             case SCR_MENU:
                 cancelConfirm();
                 if (menuSel == 0) { screen = SCR_SAVES; }
-                else if (menuSel == 1) { listType = 0; listSel = 0; screen = SCR_LIST; }
-                else if (menuSel == 2) { listType = 1; listSel = 0; screen = SCR_LIST; }
+                else if (menuSel == 1) {
+                    listType = 0; listFormas = 0; listSearch = 0; listSel = 0;
+                    rebuildListIndex(); editDirty = 0; screen = SCR_LIST;
+                }
+                else if (menuSel == 2) {
+                    listType = 1; listFormas = 0; listSearch = 0; listSel = 0;
+                    rebuildListIndex(); editDirty = 0; screen = SCR_LIST;
+                }
                 else if (menuSel == 3) { ajudaSel = 0; screen = SCR_AJUDA; }
+                else if (menuSel == 4) {
+                    if (audio_toggle_mute()) setMsg("Musica mutada.", COL_YELLOW);
+                    else setMsg("Musica ligada.", COL_GREEN);
+                }
                 acted = 1;
                 break;
             case SCR_SAVES:
@@ -991,10 +1638,26 @@ int main(int argc, char** argv) {
                 break;
             case SCR_LIST:
                 cancelConfirm();
+                if (listIdxCount == 0) {
+                    setMsg("Nada com essa letra. X limpa o filtro.", COL_RED);
+                    acted = 1;
+                    break;
+                }
+                editDirty = 0;
                 screen = SCR_BUILD;
                 acted = 1;
                 break;
-            case SCR_BUILD:
+            case SCR_BUILD: {
+                const BuildPokemon* b = effectiveBuild();
+                if (build_e_vitrine(b, jogo_atual_gen())) {
+                    /* Showcase: recusa e nao faz nada (nem vai para
+                     * o destino do clone, nem escreve). A trava em
+                     * doClone() e a garantia final. */
+                    setMsg("So de vitrine neste jogo. Nao pode clonar.", COL_RED);
+                    cancelConfirm();
+                    acted = 1;
+                    break;
+                }
                 if (!needConfirm || confirmKind != CONF_CLONE) {
                     needConfirm = 1; confirmKind = CONF_CLONE;
                     setMsg("A de novo p/ CLONAR este Pokemon!", COL_YELLOW);
@@ -1011,12 +1674,40 @@ int main(int argc, char** argv) {
                 }
                 acted = 1;
                 break;
+            }
+            case SCR_EDIT:
+                cancelConfirm();
+                pickField = editSel;
+                buildPickOptions();
+                screen = SCR_PICK;
+                acted = 1;
+                break;
+            case SCR_PICK: {
+                if (pickIdxCount == 0) {
+                    setMsg("Nada com essa letra. X limpa o filtro.", COL_RED);
+                } else {
+                    int opt = pickIdx[pickSel];
+                    if (pickOpts[opt].vitrine) {
+                        setMsg("So de vitrine, nao pode escolher.", COL_RED);
+                    } else {
+                        char nm[64];
+                        applyPickOption(opt);
+                        pickOptName(opt, nm, sizeof(nm));
+                        snprintf(tmpMsg, sizeof(tmpMsg), "Escolhido: %s", nm);
+                        setMsg(tmpMsg, COL_GREEN);
+                        screen = SCR_EDIT;
+                    }
+                }
+                cancelConfirm();
+                acted = 1;
+                break;
+            }
             case SCR_CLONE_DEST:
                 cancelConfirm();
                 if (cloneDestSel == 0) { cloneSlotSel = 0; screen = SCR_CLONE_SLOT; }
                 else {
                     setMsg("Clonando p/ a caixa, aguarde...", COL_YELLOW); drawUI();
-                    doClone(curBuild(), 1, 0);
+                    doClone(effectiveBuild(), 1, 0);
                     screen = SCR_PARTY;
                 }
                 acted = 1;
@@ -1037,7 +1728,7 @@ int main(int argc, char** argv) {
                 } else {
                     cancelConfirm();
                     setMsg("Clonando p/ o time, aguarde...", COL_YELLOW); drawUI();
-                    doClone(curBuild(), 0, cloneSlotSel);
+                    doClone(effectiveBuild(), 0, cloneSlotSel);
                     screen = SCR_PARTY;
                 }
                 acted = 1;
@@ -1060,8 +1751,10 @@ int main(int argc, char** argv) {
             switch (screen) {
             case SCR_SAVES: screen = SCR_MENU; clonePending = 0; break;
             case SCR_PARTY: screen = SCR_SAVES; break;
-            case SCR_LIST: screen = SCR_MENU; break;
-            case SCR_BUILD: screen = SCR_LIST; break;
+            case SCR_LIST: screen = SCR_MENU; editDirty = 0; break;
+            case SCR_BUILD: screen = SCR_LIST; editDirty = 0; break;
+            case SCR_EDIT: screen = SCR_BUILD; break;
+            case SCR_PICK: screen = SCR_EDIT; break;
             case SCR_CLONE_DEST: screen = SCR_BUILD; break;
             case SCR_CLONE_SLOT: screen = SCR_CLONE_DEST; break;
             case SCR_AJUDA: screen = SCR_MENU; break;
@@ -1079,6 +1772,19 @@ int main(int argc, char** argv) {
                     else setMsg("Sem backup .bak pra restaurar.", COL_RED);
                 } else setMsg("Sem save carregado.", COL_RED);
                 cancelConfirm(); acted = 1;
+            } else if (screen == SCR_LIST) {
+                letterMode = 1;
+                pickLetter = listSearch ? listSearch : 'A';
+                cancelConfirm(); acted = 1;
+            } else if (screen == SCR_PICK) {
+                letterMode = 1;
+                pickLetter = pickSearch ? pickSearch : 'A';
+                cancelConfirm(); acted = 1;
+            } else if (screen == SCR_EDIT) {
+                editBuild = *curBuild();
+                editDirty = 0;
+                setMsg("Build original restaurado.", COL_GREEN);
+                cancelConfirm(); acted = 1;
             }
         }
 
@@ -1093,12 +1799,18 @@ int main(int argc, char** argv) {
             acted = 1;
         }
 
+        } /* fim do else (nao e o modal de letra) */
+
         if (acted || needRedraw) { drawUI(); needRedraw = 0; }
         gspWaitForVBlank();
     }
 
     freeCurSave();
     sprite_liberar(&curSprite);
+    /* Desliga o NDSP ANTES de sair: com um canal ativo e a thread
+     * alimentando, o aperto de HOME/START pode travar na espera do
+     * DSP (licao do 3dsFM — ver README, secao de musica). */
+    audio_exit();
     if (textBuf != NULL) C2D_TextBufDelete(textBuf);
     C2D_Fini();
     C3D_Fini();
