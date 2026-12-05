@@ -407,7 +407,15 @@ extern "C" int pksmcore_clone_build(const PksmBuild* b, uint32_t seed,
         {
             return -1;
         }
-        if (b->species == 0 || b->species > 721 || b->level == 0 || b->level > 100 ||
+        /* Limite 807 (nao 721): o editor lista TODAS as especies e o
+         * save de Gen 7 (SM/USUM) aceita as especies 722-807. O
+         * PKSM-Core suporta Gen 7 nativamente; o limite antigo era
+         * da epoca em que o editor so tinha listas de Gen 6 (o
+         * listas.c de 30+30). Especies 808+ (Gen 8/9) continuam
+         * recusadas aqui: sao so de vitrine e o app nem tenta
+         * clona-las (a trava de vitrine esta em main.c, doClone).
+         * UNICA excecao a regra de nao mexer neste arquivo. */
+        if (b->species == 0 || b->species > 807 || b->level == 0 || b->level > 100 ||
             b->nature > 24 || b->ability_slot > 2 || b->gender > 2)
         {
             return -1;

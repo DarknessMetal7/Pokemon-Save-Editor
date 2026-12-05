@@ -6,7 +6,7 @@
  * Cada topico e um texto com quebras de linha; a tela de ajuda
  * rola o texto com Cima/Baixo. Linhas com no maximo 40 colunas. */
 
-#define AJUDA_N_TOPICOS 7
+#define AJUDA_N_TOPICOS 8
 
 static const char* const AJUDA_TITULOS[AJUDA_N_TOPICOS] = {
     "O que e Nature?",
@@ -15,7 +15,8 @@ static const char* const AJUDA_TITULOS[AJUDA_N_TOPICOS] = {
     "TM e HM",
     "Key Items",
     "O que e Shiny?",
-    "O que e Pokerus?"
+    "O que e Pokerus?",
+    "Sobre / Creditos"
 };
 
 static const char* const AJUDA_TEXTOS[AJUDA_N_TOPICOS] = {
@@ -210,7 +211,25 @@ static const char* const AJUDA_TEXTOS[AJUDA_N_TOPICOS] = {
     "\n"
     "Este editor NAO coloca\n"
     "Pokerus: as builds ja vem\n"
-    "com os EVs prontos."
+    "com os EVs prontos.",
+    /* 7 - Sobre / Creditos */
+    "SOBRE / CREDITOS\n"
+    "\n"
+    "Pokemon Save Editor V2\n"
+    "por Darkness Metal.\n"
+    "\n"
+    "Motor de saves: PKSM-Core\n"
+    "(FlagBrew, GPL-3.0).\n"
+    "\n"
+    "Musica de fundo: Mewmore\n"
+    "(remix eletronico de Pokemon,\n"
+    "a mesma do PKSM 6.x).\n"
+    "\n"
+    "Mutar/desmutar: menu principal,\n"
+    "item \"Musica\".\n"
+    "\n"
+    "MP3s proprios em:\n"
+    "3ds/PokemonSaveEditor/songs/"
 };
 
 /* TM01-TM100 -> ID do golpe (lista Gen 6: X/Y/ORAS). */
