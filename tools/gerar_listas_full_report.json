@@ -3,21 +3,165 @@
   "especies_injetaveis_gen6": 721,
   "especies_injetaveis_gen7": 807,
   "especies_vitrine": 218,
+  "especies_clonaveis_por_geracao": {
+    "1": 151,
+    "2": 251,
+    "3": 386,
+    "4": 493,
+    "5": 649,
+    "6": 721,
+    "7": 807
+  },
+  "especies_vitrine_por_geracao": {
+    "1": 874,
+    "2": 774,
+    "3": 639,
+    "4": 532,
+    "5": 376,
+    "6": 304,
+    "7": 218
+  },
   "builds_curados_comp": 7,
   "builds_curados_hist": 30,
   "golpes_trocados_total": 4020,
+  "builds_verificados_ok_gen6_7": 3058,
+  "builds_verificados_falha_gen6_7": 0,
   "formas_total_csv": 290,
   "formas_emitidas": 289,
   "formas_clonaveis": 1,
   "formas_puladas_duplicadas": 1,
-  "learnset_total_entradas": 79704,
-  "learnset_media_por_especie": 77.8,
-  "learnset_podados_gen15": 3003,
+  "formas_com_jogos_por_geracao": {
+    "1": 0,
+    "2": 1,
+    "3": 5,
+    "4": 18,
+    "5": 27,
+    "6": 85,
+    "7": 117
+  },
+  "formas_clonaveis_por_geracao": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1
+  },
+  "form_learn_entradas": 157,
+  "learnset_total_entradas": 82587,
+  "learnset_media_por_especie": 80.6,
+  "learnset_entradas_por_geracao": {
+    "1": 4637,
+    "2": 10741,
+    "3": 21022,
+    "4": 31812,
+    "5": 40809,
+    "6": 47914,
+    "7": 51212
+  },
+  "learnset_restaurados_gen1_5": 6235,
+  "learnset_move_later_somente": 22059,
+  "learnset_podados_so_colosseum_xd_jp": 120,
   "move_nome_extra_max_id": 919,
   "itens_editaveis": 62,
   "itens_editaveis_gen6": 62,
   "itens_editaveis_gen7": 62,
+  "itens_editaveis_por_geracao": {
+    "1": 0,
+    "2": 8,
+    "3": 14,
+    "4": 36,
+    "5": 41,
+    "6": 62,
+    "7": 62
+  },
   "habilidades_extra": 314,
+  "habilidades_primeira_geracao": {
+    "gen1": 0,
+    "gen2": 0,
+    "gen3": 76,
+    "gen4": 47,
+    "gen5": 41,
+    "gen6": 27,
+    "gen7": 42,
+    "gen8": 33,
+    "gen9": 48
+  },
+  "fontes": {
+    "veekun_path": "~/workspace/.pokeapi_cache/veekun/",
+    "version_groups_por_geracao": {
+      "gen1": [
+        1,
+        2
+      ],
+      "gen2": [
+        3,
+        4
+      ],
+      "gen3": [
+        5,
+        6,
+        7
+      ],
+      "gen4": [
+        8,
+        9,
+        10
+      ],
+      "gen5": [
+        11,
+        14
+      ],
+      "gen6": [
+        15,
+        16
+      ],
+      "gen7": [
+        17,
+        18
+      ]
+    },
+    "version_groups_excluidos": {
+      "28": "red-green-japan (so JP)",
+      "29": "blue-japan (so JP)",
+      "12": "colosseum (GameCube, nao GBA VC)",
+      "13": "xd (GameCube, nao GBA VC)",
+      "19": "lets-go-pikachu-lets-go-eevee (Switch, nao 3DS)"
+    },
+    "caps_dex_por_geracao": {
+      "1": 151,
+      "2": 251,
+      "3": 386,
+      "4": 493,
+      "5": 649,
+      "6": 721,
+      "7": 807
+    }
+  },
+  "nota_gen1_3_split": "Em Gen 1-3 o golpe e fisico ou especial PELO TIPO (ex.: Fire sempre especial, Normal sempre fisico); o split fisico/especial por golpe so existe a partir de Gen 4. Isso nao muda os dados (golpe e golpe), mas as builds de Gen 1-3 devem ser lidas com essa regra; a substituicao de golpes do gerador prefere mesmo tipo (a classe de dano pre-Gen 4 e derivada do tipo).",
+  "mudancas_versao": [
+    "Mascaras JOGO_GEN6=0x01/JOGO_GEN7=0x02 substituidas por JOGO_GEN1..GEN7 = 0x01/0x02/0x04/0x08/0x10/0x20/0x40.",
+    "MOVE_LEGAL_GEN1..GEN7 = 0x01..0x40; MOVE_LATER = 0x80 (antes 0x04) e so quando o golpe e aprendido SOMENTE em LGPE/Gen 8+.",
+    "ITEM_GEN1..GEN7 = 0x01..0x40.",
+    "LEARN_MOVES passa de u16 para u32 (flags com 8 bits, bits 13-20; empacotamento move_id | (flags << 13) inalterado). main.c ainda le como u16 — a UI precisa trocar para u32 (ver listas_full.h).",
+    "EspecieFull ganha hab1_gen/hab2_gen/hab_oculta_gen (primeira geracao da habilidade, 0 = desconhecido).",
+    "Novas funcoes: learn_flags(), habilidade_legal_em_gen(), build_legal_em_gen() (ver listas_full.h).",
+    "Golpes Gen 1-5 restaurados no learnset (antes podados: 3.003); golpes so de Colosseum/XD/JP podados.",
+    "Formas: mascara de 7 bits por geracao de estreia (Megas Gen 6+7 — antes so Gen 6 no parse antigo).",
+    "Itens: mascara de 7 bits; bits Gen 2/3 so com equivalente confirmado (ITENS_GEN2_3).",
+    "Tabela FORM_LEARN (golpes exclusivos da forma, ex.: Hydro Pump do Wash Rotom) consultada por build_legal_em_gen().",
+    "Caminho veekun corrigido no docstring: ~/workspace/.pokeapi_cache/veekun/."
+  ],
+  "nao_validado": [
+    "Itens Gen 1/2 sem ID: nenhum item de estreia Gen 1 (13 boosters de tipo) e varios de Gen 2 tem ID em referencia/itens_ids.csv (65 IDs) — ITENS_EDIT tem 0 itens Gen 1, 8 Gen 2 e 14 Gen 3 (de 62). Para cobrir Gen 2/3 no editor, itens_ids.csv precisa ganhar os IDs nacionais desses itens (dado do core/database.c, nao inventado aqui).",
+    "Equivalencia Gen 2/3 dos itens (ITENS_GEN2_3): baseada na coluna jogos de itens.csv + dados dos jogos; falta confirmar contra a conversao nacional->G2/G3 do PKSM-Core (agente do shim).",
+    "Existencia de especies em Gen 1-5 por cap de dex (National Dex), nao por dados de encontro de cada jogo; lendarios de evento contam como existentes (o PKSM injeta como ja fazia em Gen 6/7).",
+    "Indices numericos de forma confirmados so para Rotom 1-5 e Therian 1: outras formas (Megas etc.) retornam vitrine em build_legal_em_gen() ate o indice ser confirmado (core/PKHeX). Nenhum build enviado usa essas formas (so (645,1) Therian).",
+    "Golpes exclusivos de forma (ex.: Hydro Pump do Wash Rotom) NAO entram na tabela LEARN da especie (tela de edicao); so build_legal_em_gen() os conhece (FORM_LEARN).",
+    "Exemplo da tarefa ('Cursed Body so Gen 7') diverge da fonte: habilidades.csv traz Cursed Body como Gen V — usado o CSV (fonte citada).",
+    "Nao testado em 3DS real; compilacao checada so com tools/check_sintaxe.sh (stubs)."
+  ],
   "correcoes": [
     {
       "tipo": "golpe",

@@ -89,8 +89,17 @@ def main():
         falhar("verificacao pos-edicao sumiu do main.c")
     if "savefile_clone_build(b," not in main_c:
         falhar("chamada de clone sumiu do main.c")
-    if "Jogo nao identificado (pasta sem title ID). Clone bloqueado." not in main_c:
-        falhar("trava de clone sem title ID sumiu do main.c")
+    # Trava de clone por conteudo (desde a expansao Gen 1-7): o clone
+    # so acontece com save reconhecido pelo core (geracao 1-7) e com
+    # o gate do shim aprovando o build. O bloqueio antigo por falta
+    # de Title ID na pasta foi removido de proposito (injects Gen 3
+    # e hacks com formato original passam quando o core valida o save
+    # ao abrir); a seguranca agora esta no reconhecimento do core +
+    # no gate, nao no nome da pasta.
+    if "savefile_generation() < 1 || savefile_generation() > 7" not in main_c:
+        falhar("trava de clone sem save reconhecido sumiu do main.c")
+    if "pksmcore_gate_build(" not in main_c:
+        falhar("gate de vitrine do shim sumiu do doClone")
     if "savefile_read_box(curBuf, curGame, box, bslot, &chk)" not in main_c:
         falhar("verificacao do clone na caixa sumiu do main.c")
     print("OK: backup antes de editar (4x), verificacao depois e restore do .bak intactos")
