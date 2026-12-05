@@ -4,10 +4,12 @@ Editor de saves de Pokémon para Nintendo 3DS, por **Darkness Metal**.
 
 Edite o save do seu jogo Pokémon **direto no 3DS**, sem PC: dinheiro
 máximo, nível 100, trocar shiny e **clonar Pokémon pré-montados**
-(listas de Competitivo e de História/Pós-game) para o time ou para a
-caixa. Tudo em português brasileiro, com enciclopédia dentro do app
-e **sprites dos Pokémon** nas telas de lista, detalhes e time — como
-no PKSM original.
+para o time ou para a caixa — **todos os 1025 Pokémon (Gens 1–9)**,
+cada um com um build competitivo semi-pronto e um build de história,
+que você pode **editar** (golpes, habilidade, nature e item) antes de
+clonar. Tudo em português brasileiro, com enciclopédia dentro do app,
+**sprites dos Pokémon** nas telas de lista, detalhes e time — como
+no PKSM original — e **música de fundo** (a mesma do PKSM 6.x).
 
 > **Aviso importante:** esta é a versão 2 e **não foi testada em um
 > save real nem em um 3DS**. O motor de saves agora é o PKSM-Core
@@ -84,8 +86,17 @@ main.c (interface pt-BR, menus, confirmacoes, .bak, sprites)
   sessão do shim é fechada (`savefile_close()`) antes do `free()`.
 - `source/savefile.c` — mesma API externa da V1 (o `main.c` quase
   não mudou); por dentro, delega tudo ao shim.
-- `source/listas.c` — só as TABELAS (30 competitivos + 30 história).
-  A construção do PKM (`build_pkm()` da V1) foi para dentro do shim.
+- `source/listas_full.h/.c` — as TABELAS completas: 1025 espécies
+  com builds competitivo + história, 289 formas, learnsets por
+  geração, itens e habilidades editáveis. Geradas por
+  `tools/gerar_listas_full.py` a partir dos CSVs do pacote pksmfull
+  (ver "Todos os Pokémon + aura vermelha"). A construção do PKM
+  (`build_pkm()` da V1) foi para dentro do shim.
+- `source/listas.c` — **legado, sem uso**: as tabelas antigas de
+  30+30. Continua no projeto só porque `tools/check_sintaxe.sh` o
+  compila; nenhuma parte do app lê mais essas tabelas.
+- `source/audio.h/.c` + `source/minimp3.h` — música de fundo
+  (NDSP + minimp3, ver "Música de fundo").
 - `source/pkcrypto.c/.h` — **apagados**. Criptografia de PKM,
   checksums e shiny agora são do core.
 - `include/PKSMCORE_CONFIG.h` — config do core:
@@ -128,38 +139,129 @@ main.c (interface pt-BR, menus, confirmacoes, .bak, sprites)
 
 ### Menu principal
 - **D-pad**: escolher — **A**: abrir — **START**: sair
-- Opções: Meus Saves / Lista COMPETITIVO / Lista HISTÓRIA / Enciclopédia
+- Opções: Meus Saves / Lista COMPETITIVO / Lista HISTÓRIA / Enciclopédia / Música: ligada/desligada (A muta/desmuta; a escolha fica salva)
 
 ### Meus Saves (time)
 - **D-pad**: escolher o slot do time — **A**: nível 100 (aperte 2x)
 - **X**: trocar shiny (aperte 2x) — **SELECT**: dinheiro MAX (aperte 2x)
 - **B**: voltar — **Y**: restaurar o backup `.bak` — **START**: sair
 
-### Listas de builds
+### Listas de builds (todos os Pokémon)
 - **D-pad**: navegar (10 por página) — **A**: ver detalhes
-- Na tela de detalhes: **A** (2x) clona o Pokémon.
+- **L/R**: pular de geração — **Y**: busca por letra — **SELECT**: alternar espécies/formas
+- Na tela de detalhes: **A** (2x) clona o Pokémon — **X**: editar o build (só se for clonável e houver save carregado)
 - Depois escolha o destino: **Time** (escolhe o slot — o Pokémon que
   estiver lá é **substituído**) ou **Caixa** (primeiro espaço livre).
 - Se nenhum save estiver carregado, o app pede para escolher o save.
+- Pokémon de jogos posteriores (só de vitrine) têm **aura vermelha**
+  ao redor do quadro e **não podem ser clonados** — o app recusa e
+  não escreve nada (ver "Todos os Pokémon + aura vermelha" abaixo).
+
+### Tela de edição (X nos detalhes)
+- **D-pad**: escolher o campo (Golpe 1–4, Habilidade, Nature, Item) — **A**: abrir o seletor de opções — **B**: voltar aos detalhes mantendo as edições — **Y**: restaurar o build original
+- No seletor: **D-pad** navega (10 por página), **Y** busca por letra, **A** escolhe. Opções incompatíveis com o jogo carregado aparecem em vermelho com "(vitrine)" e **não podem ser escolhidas**.
 
 ### Enciclopédia / Ajuda
 - Tópicos: Nature, Ability, Itens segurados, TM e HM, Key Items,
-  Shiny e Pokérus, além da lista completa de TMs (TM01–TM100).
+  Shiny e Pokérus, além da lista completa de TMs (TM01–TM100) e do
+  tópico Sobre / Créditos (música de fundo e como mutar).
 - **D-pad**: rolar — **B**: voltar.
 
-## Listas de Pokémon prontos
+## Todos os Pokémon + aura vermelha
 
-- **Competitivo: 30 builds** prontas (nível 100, nature, habilidade,
-  item, 4 golpes, IVs e EVs de competitivo). Ex.: Umbreon, Tyranitar,
-  Houndoom, Krookodile, Greninja, Absol, Weavile, Zoroark, Bisharp,
-  Hydreigon, Yveltal, Darkrai, Sableye, Honchkrow, Garchomp,
-  Dragonite, Gengar, Salamence, Metagross, Ferrothorn, Rotom-Wash,
-  Talonflame, Aegislash, Landorus-Therian, Heatran, Lucario, Venusaur,
-  Charizard (Mega X), Blastoise (Mega) e Pikachu.
-- **História / Pós-game: 30 builds** (nível 100, IVs 31, EVs
-  252/252/4 simples): os 18 iniciais finais (Venusaur a Greninja),
-  Pikachu, as 8 Eevoluções (Vaporeon, Jolteon, Flareon, Espeon,
-  Umbreon, Leafeon, Glaceon, Sylveon), Lucario, Dragonite e Garchomp.
+As listas antigas de **30 competitivos + 30 de história deixaram de
+existir como limite do editor** ("esquece esses 30"): o editor agora
+lista **todas as 1025 espécies (Gens 1–9)**, cada uma com dois builds
+clonáveis — um **competitivo** (variação 1 do pacote pksmfull) e um
+de **história/pós-game**. Os builds curados do pksmfull que caem na
+variação 1 (7 competitivos e 30 de história) continuam marcados como
+**[curado]** nos detalhes; os demais builds foram gerados a partir
+dos dados oficiais e marcados como **[gerado]**.
+
+Contagens (conferidas contra os CSVs do pacote pksmfull):
+
+| Jogo carregado | Espécies clonáveis | Só de vitrine |
+|---|---|---|
+| Gen 6 (X/Y, ORAS) | 721 | 304 |
+| Gen 7 (SM/USUM) | 807 | 218 |
+
+- **Formas:** 289 entradas próprias (SELECT alterna espécies/formas).
+  Só **1 forma é clonável: Rotom-Wash** (forma 2, com build próprio).
+  As outras 288 são só de vitrine — incluindo Landorus-Therian, cuja
+  entrada de espécie #645 **já é** a forma Therian (por isso não há
+  entrada de forma separada para ela).
+- **Sem save carregado**, a lista abre na visão Gen 7 (a mais
+  permissiva) e avisa na tela de baixo.
+
+### O que é "só de vitrine" (showcase)
+
+Pokémon de **jogos posteriores ao save carregado** (ex.: espécies de
+Gen 8/9 num save de Sun/Moon) **não existem naquele jogo** e não
+podem ser clonados. Eles continuam **visíveis com todas as
+informações** (tipos, jogos, golpes, habilidade, item) — só não
+podem entrar no save. A regra vale também para formas, itens,
+natures e habilidades de jogos posteriores, e **incompatibilidade
+não confirmada = vitrine por padrão**.
+
+### A aura vermelha
+
+O Pokémon showcase-only tem uma **aura vermelha ao redor do quadro**
+(o cartão com o sprite e o nome): 3 contornos concêntricos vermelhos
+(externo translúcido, meio, interno vivo), nas telas de **lista** e
+de **detalhes/confirmação de clone**. É um marcador visual a mais,
+além do texto "[VITRINE]" na lista e "SO DE VITRINE — nao pode
+clonar neste jogo" nos detalhes. Os Pokémon clonáveis continuam com
+o visual normal, sem aura. No seletor de opções da tela de edição
+não há quadro de sprite — lá o equivalente é a linha em vermelho
+com "(vitrine)" (ver a seção de edição abaixo).
+
+### A trava de vitrine (o app não deixa clonar)
+
+A recusa acontece em **dois lugares**: a tela de detalhes recusa o
+A de um Pokémon showcase ("So de vitrine neste jogo. Nao pode
+clonar."), e a função de clone (`doClone()`) tem uma **trava no
+início, antes de qualquer backup ou escrita**: se o build for
+vitrine no jogo atual, ela retorna erro e **não escreve nada** no
+save. Nenhum caminho do app chega a escrever um Pokémon showcase.
+
+## Builds semi-prontos e tela de edição
+
+Todo Pokémon escolhido no editor **já vem com os 4 golpes +
+habilidade + nature + item**, semi-prontos para competitivo (base:
+os builds competitivos do pksmfull, variação 1 de cada espécie).
+Você pode usar o build como está ou **modificar tudo** na tela de
+edição (**X** na tela de detalhes — só para builds clonáveis e com
+save carregado).
+
+Na tela de edição, cada campo abre um seletor com **só opções
+legais para o Pokémon e o jogo carregado**:
+
+- **Golpes:** só os que o Pokémon **aprende de verdade naquele
+  jogo** (tabela de learnset por espécie e geração — 79.704 entradas,
+  construída a partir dos dados oficiais da veekun/PokeAPI, unindo o
+  learnset da espécie com o das suas pré-evoluções, porque um Pokémon
+  aprende golpes como pré-evolução e evolui mantendo-os). Os 3 golpes
+  dos outros slots não aparecem como opção. Golpes de jogos
+  posteriores aparecem em vermelho com "(vitrine)" e **não podem ser
+  escolhidos**.
+- **Habilidade:** só as habilidades possíveis do Pokémon (hab1, hab2
+  e oculta); formas só têm a habilidade do próprio build.
+- **Nature:** as 25 existentes, todas selecionáveis.
+- **Item:** só itens existentes no jogo carregado (62 itens editáveis,
+  todos de Gen 6 e Gen 7), mais "Nenhum".
+
+As edições valem **só para a sessão** (o build original não é
+alterado nas tabelas): **B** volta aos detalhes mantendo as edições,
+**Y** restaura o build original. Ao trocar de espécie, as edições
+são descartadas.
+
+**Ressalva conhecida — Rotom-Wash:** o seletor de golpes usa o
+learnset da espécie base (Rotom), então o **Hydro Pump** (golpe
+exclusivo da forma Wash) **não aparece** como opção na edição — o
+build curado do Rotom-Wash já vem com os golpes corretos, mas não
+dá para (re)escolher o Hydro Pump ali. Para corrigir, o gerador
+(`tools/gerar_listas_full.py`) precisaria incluir os golpes de
+forma no learnset — ficou para depois.
 
 **Nota — Gengar muda de habilidade conforme a geração:** em
 X/Y/ORAS o slot 0 é Levitate; em Sun/Moon/Ultra Sun/Moon o slot 0
@@ -170,15 +272,22 @@ carregado, mostra a da lista, Levitate). A enciclopédia (tópico
 Ability) explica a diferença. Gengar é o único Pokémon das listas
 cuja habilidade mudou entre Gen 6 e Gen 7.
 
-**Como completar o resto:** as listas são tabelas em
-`source/listas.c` (estrutura `BuildPokemon` em `source/listas.h`).
-Para adicionar um Pokémon, copie uma linha existente e ajuste
-espécie, forma, nature, habilidade (e o slot: 0, 1 ou 2 = oculta),
-item, golpes, IVs, EVs, shiny e a descrição em pt-BR. **Não invente
-dados de builds competitivos que você não conhece** — só inclua
-sets que você conferiu (Smogon, Serebii ou o próprio jogo).
-O limite prático é o tamanho do binário; 721 espécies × formas
-cabem, mas cada build precisa ser revisada uma a uma.
+**Como as listas são geradas:** os dados completos vivem em
+`source/listas_full.c` / `source/listas_full.h`, gerados por
+`tools/gerar_listas_full.py` a partir dos CSVs do pacote pksmfull
+(`lista_competitiva.csv` variação 1, `lista_historia.csv`,
+`data/especies.csv`, `data/formas.csv`) e dos dados de learnset da
+veekun/PokeAPI. O relatório da geração está em
+`tools/gerar_listas_full_report.json` (4.020 golpes foram trocados
+por equivalentes legais na geração — 2 correções foram em builds
+curados do Glaceon de história: Freeze-Dry e Focus Blast, que o
+Glaceon não aprende em Gen 6/7, viraram Blizzard e Hyper Beam). O
+arquivo antigo `source/listas.c` (30+30) **não é mais a fonte das
+listas** — ele continua no projeto sem uso (só porque
+`tools/check_sintaxe.sh` o compila); para mudar um build, edite o
+CSV de origem e rode o gerador de novo. **Não invente dados de
+builds competitivos que você não conhece** — só inclua sets que
+você conferiu (Smogon, Serebii ou o próprio jogo).
 
 ## Sprites dos Pokémon
 
@@ -214,14 +323,17 @@ sprite da espécie base (ex.: Rotom-Wash mostra o Rotom).
 Para baixar os sprites, rode na pasta do projeto:
 
 ```
-python3 tools/download_sprites.py            # só as 51 espécies das listas
+python3 tools/download_sprites.py            # --dex auto: só as 51 espécies curadas
+python3 tools/download_sprites.py --dex all  # todas as 1025 espécies
 python3 tools/download_sprites.py --dex 1-151
 python3 tools/download_sprites.py --dex 1,25,150 --source official
 python3 tools/download_sprites.py --check    # lista os que faltam
 ```
 
-Depois copie a pasta `sprites/` para o SD, em
-`sdmc:/3ds/PokemonSaveEditor/sprites/`.
+O pacote pronto `sprites-pokemon-save-editor.zip` (51 PNGs) cobre
+só as espécies curadas; para ver sprites de todas as 1025 espécies
+no editor, baixe com `--dex all`. Depois copie a pasta `sprites/`
+para o SD, em `sdmc:/3ds/PokemonSaveEditor/sprites/`.
 
 **Sem os arquivos no SD, o app funciona normal** — mostra um
 placeholder (bola + "?") no lugar do sprite, com todas as
@@ -302,9 +414,51 @@ padrão do Pokémon Comparator (`source/sprite.c` + `lodepng.c`).
 12. **Aviso de save já corrompido.** Ao abrir, o app verifica os
     checksums do save original e avisa se já estavam inválidos antes
     de qualquer edição.
-13. **O que NÃO mudou:** interface, menus, listas (30+30),
-    enciclopédia, ícone, banner, `PokemonReal.rsf`, fluxo de backup
-    `.bak` e verificação relendo o save do disco.
+13. **O que NÃO mudou:** interface, menus, enciclopédia, ícone,
+    banner, `PokemonReal.rsf`, fluxo de backup `.bak` e verificação
+    relendo o save do disco. (As listas eram 30+30 na V2; hoje o
+    editor lista as 1025 espécies — ver "Todos os Pokémon + aura
+    vermelha".)
+
+## Música de fundo (a do PKSM 6.x)
+
+O app toca a **música de fundo do PKSM 6.0.0–6.2.1** — um remix
+eletrônico de Pokémon do artista **Mewmore** — igual ao PKSM
+original. Ela começa sozinha depois que o app abre (tela de
+título, menus e dentro do app) e toca **em loop**.
+
+- **Mutar/desmutar:** opção **"Música: ligada/desligada"** no menu
+  principal (item 5, **A** alterna). A escolha fica salva em
+  `sdmc:/3ds/PokemonSaveEditor/config.txt` (`musica=1/0`) e vale na
+  próxima abertura. Mutar não para a música no meio: o som some e,
+  ao desmutar, ela continua de onde parou.
+- **Arquivo embutido:** o MP3 original do PKSM (`romfs/audio.mp3`,
+  mono, 44.1 kHz, 96 kbps, 4min17s, ~3 MB) vai embutido no
+  `.cia`/`.3dsx` (pasta `romfs/`), então a música toca mesmo sem
+  nada no SD.
+- **Suas músicas:** MP3s seus em `sdmc:/3ds/PokemonSaveEditor/songs/`
+  têm **prioridade** sobre a embutida: se a pasta tiver MP3s, o app
+  toca eles em ordem alfabética, em loop. **Só MP3s de 44.1 kHz
+  tocam** (outros são pulados em silêncio); estéreo é convertido
+  para mono.
+- **Como funciona por dentro:** o MP3 é decodificado em tempo real
+  com o **minimp3** (single-header, domínio público, em
+  `source/minimp3.h`) e tocado pelo **NDSP** (canal 0, PCM16 mono,
+  44.1 kHz) numa thread própria, com 4 buffers de ~186 ms cada. O
+  mapeamento DSP necessário ao `.cia` está declarado no RSF
+  (`PokemonReal.rsf`, entradas `dsp::DSP` e `MemoryMapping`
+  `1ff50000-1ff57fff` / `1ff70000-1ff77fff`).
+- **Não atrapalha nada:** a música roda numa thread separada e não
+  trava a UI, não atrasa a abertura do save e não interfere na
+  escrita do save. Se o áudio falhar ao iniciar, **o app continua
+  normal sem música** (sem erro fatal).
+- **Tamanho adicionado:** ~3 MB do MP3 + ~20 KB de código
+  (minimp3 + `source/audio.c`); ~70 KB de RAM em uso. O limite de
+  64 MB do SystemMode não é afetado.
+
+**Crédito:** "Mewmore for the default background music" — como o
+PKSM fazia. O crédito também está na enciclopédia do app (tópico
+"Sobre / Créditos").
 
 ## Arquivos personal do core (romfs:/personal/) — OBRIGATÓRIO
 
@@ -368,21 +522,63 @@ que é obrigatória; ver a seção acima.)
 - A data de encontro do clone é a data atual do 3DS.
 - O editor não coloca Pokérus (as builds já vêm com os EVs prontos)
   e não edita a caixa além do clone (sem edição de Pokémon da caixa).
+- **Orientação dos sprites não confirmada:** os sprites podem
+  aparecer de cabeça para baixo no 3DS (conserto de 1 linha em
+  `source/sprite.c` se precisar).
 - **Não use em saves online/competitivos oficiais**: Pokémon
   gerados podem ser considerados ilegais pelo jogo em torneios e
   podem ser bloqueados no online. Use por sua conta e risco.
 
-## Segurança: backup
+## Segurança: garantia (conteúdo oficial, sem risco de brick)
 
-- **Antes de qualquer edição o app copia o save para `main.bak`**
-  na mesma pasta. Se o backup falhar, **nada é editado**.
-- Depois de editar, o app **relê o save do disco e confere** se a
-  mudança entrou (dinheiro, nível, shiny ou espécie clonada).
-- Se a verificação falhar, o app **restaura o `.bak` de verdade** e
-  avisa. A mensagem só diz "restaurado" quando a restauração
-  realmente aconteceu — se nem ela funcionar, a mensagem diz
-  "Falhou e NÃO restaurei o .bak!" e você deve restaurar o backup
-  do Checkpoint manualmente.
+**O app só escreve dentro do arquivo de save, via PKSM-Core.**
+Ele **nunca** escreve fora do save, **nunca** toca em firmware,
+títulos de sistema ou qualquer coisa que possa brickar o console.
+E só oferece **conteúdo oficial existente no jogo carregado**:
+espécies, formas, golpes, habilidades, natures e itens que existem
+de verdade naquele jogo — nada fora do jogo, nada impossível de
+obter legitimamente. O que não existe no jogo fica só de vitrine
+(ver "Todos os Pokémon + aura vermelha") e **não pode ser
+selecionado nem clonado**.
+
+Como a segurança funciona, passo a passo:
+
+1. **Detectar o jogo antes de escrever.** Ao carregar o save, o app
+   identifica o jogo/versão/região pela pasta do Checkpoint (Title
+   ID) e pelo tamanho do arquivo `main`. Sem jogo identificado, o
+   clone é bloqueado. A lista, os golpes, as habilidades e os itens
+   oferecidos dependem desse jogo — a lição do Tomodachi vale aqui:
+   conteúdo errado para o jogo ou a região corrompe o save, então o
+   app **não oferece nada fora do jogo carregado**.
+2. **Só conteúdo legal naquele jogo.** Os builds vêm das tabelas
+   geradas a partir dos dados oficiais (veekun/PokeAPI + tabelas
+   Personal do próprio jogo, via PKSM-Core): só golpes que o Pokémon
+   aprende de verdade, só habilidades possíveis, só itens do jogo.
+   A edição só deixa escolher entre essas opções legais.
+3. **Trava de vitrine.** Antes de qualquer backup ou escrita, o
+   clone verifica se o build é showcase no jogo atual e recusa sem
+   escrever nada.
+4. **Backup antes de escrever.** Antes de qualquer edição o app
+   copia o save para `main.bak` na mesma pasta. Se o backup falhar,
+   **nada é editado**.
+5. **Escrita só pelo core.** Toda mutação passa pelo PKSM-Core e
+   termina com `Sav::finishEditing()` (re-criptografa, recalcula os
+   checksums de todos os blocos e re-assina o save) + verificação
+   com `Sav::checksumsValid()`. O app nunca escreve bytes à mão no
+   save.
+6. **Verificação depois.** Depois de editar, o app **relê o save do
+   disco e confere** se a mudança entrou (dinheiro, nível, shiny ou
+   espécie clonada).
+7. **Restore do `.bak` em falha.** Se qualquer passo falhar — escrita,
+   verificação ou checksum — o app **restaura o `.bak` de verdade**
+   e avisa, sem deixar o save em estado parcial. A mensagem só diz
+   "restaurado" quando a restauração realmente aconteceu — se nem
+   ela funcionar, a mensagem diz "Falhou e NÃO restaurei o .bak!" e
+   você deve restaurar o backup do Checkpoint manualmente.
+
+**Mesmo assim, faça backup no Checkpoint antes de usar e teste
+primeiro num save descartável** — o editor nunca foi testado num
+3DS real (ver "O que NÃO é verificado / riscos").
 
 ## Falhas da V1 (corrigidas na V2)
 
@@ -462,18 +658,22 @@ banner.png               (256x128: "Pokemon Save Editor" + "DarknessMetal7")
 docs/pin-core.md         (hash verificado do PKSM-Core + como fixar o submodulo)
 include/PKSMCORE_CONFIG.h (config do core: _PKSMCORE_LANG_FOLDER e _PKSMCORE_PERSONAL_FOLDER)
 romfs/personal/          (tabelas Personal do core, copiadas no build — ver README la dentro)
+romfs/audio.mp3          (MP3 do PKSM 6.x, Mewmore — musica de fundo embutida, ~3 MB)
 tools/populate-romfs.sh  (copia core/personals/* p/ romfs/personal/ localmente)
+tools/gerar_listas_full.py + tools/gerar_listas_full_report.json (gera source/listas_full.* a partir dos CSVs do pksmfull + veekun/PokeAPI)
 source/main.c            (interface em pt-BR: menu, saves, time, listas, ajuda; agora grafica com sprites)
 source/sprite.h/.c       (sprite do SD sob demanda: %04d.png, max 1 textura, placeholder)
 source/lodepng.h/.c      (LodePNG oficial, zlib — decodifica os PNGs do SD)
 source/database.h/.c     (tabelas: 721 especies, 621 golpes, natures, itens, habilidades)
 source/pksmcore_wrap.h/.cpp (shim C++ sobre o PKSM-Core)
 source/savefile.h/.c     (leitura/escrita do "main", edicoes, backup .bak)
-source/listas.h/.c       (listas Competitivo e Historia — so os dados)
+source/listas_full.h/.c  (tabelas completas: 1025 especies, 289 formas, learnsets, itens, habilidades — geradas)
+source/listas.h/.c       (listas antigas 30+30 — LEGADO, sem uso; as listas atuais sao listas_full.*)
+source/audio.h/.c + source/minimp3.h (musica de fundo: NDSP + decodificador minimp3)
 source/enciclopedia.h    (textos de ajuda em pt-BR + tabela TM01-TM100)
-tools/download_sprites.py (baixa os sprites das listas p/ sdmc:/3ds/PokemonSaveEditor/sprites/)
+tools/download_sprites.py (baixa os sprites p/ sdmc:/3ds/PokemonSaveEditor/sprites/; --dex all = 1025)
 tools/check_sintaxe.sh   (gcc -fsyntax-only com stubs + check_sprites.py)
 tools/check_sprites.py   (confere sprite <-> especie e a logica de backup/clone)
-tools/stubs/             (headers 3ds.h/citro2d.h falsos, so p/ checagem no PC)
+tools/stubs/             (headers 3ds.h/citro2d.h/ndsp.h falsos, so p/ checagem no PC)
 .github/workflows/build.yml
 ```

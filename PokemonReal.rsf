@@ -26,6 +26,12 @@ AccessControlInfo:
   DisableDebug: false
   PermitMainFunctionArgument: true
   MemoryMapping:
+    # Audio (NDSP): o NDSP escreve na memoria compartilhada do DSP
+    # (licao do 3dsFM — o .cia crashava na abertura sem isto; o
+    # .3dsx nunca precisou porque o launcher ja mapeava). Copiado
+    # do artigo do 3dsFM, exatamente como la.
+    - 1ff50000-1ff57fff
+    - 1ff70000-1ff77fff
     - 1f000000-1f5fffff:r
   SystemCallAccess:
     ArbitrateAddress: 34
@@ -62,6 +68,7 @@ AccessControlInfo:
   ServiceAccessControl:
     - apt:U
     - cfg:u
+    - dsp::DSP
     - fs:USER
     - gsp::Gpu
     - hid:USER
