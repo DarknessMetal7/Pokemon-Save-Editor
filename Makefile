@@ -39,7 +39,9 @@ DATA := data
 # V2 (romfs, item C2): o PKSM-Core le as tabelas Personal de
 # romfs:/personal/ (ver include/PKSMCORE_CONFIG.h). O diretorio
 # romfs/ e empacotado no .3dsx pelo 3dsxtool (--romfs, abaixo) e
-# no .cia pelo makerom (-romfs build/romfs.bin, no build.yml).
+# no .cia pelo proprio makerom, que o monta a partir do diretorio
+# (RSF RomFs.RootPath em PokemonReal.rsf — ver o comentario la:
+# NUNCA alimentar o makerom com romfs.bin do mkromfs3ds).
 # Os arquivos personal* sao copiados para romfs/personal/ pelo
 # workflow do Actions (ou por tools/populate-romfs.sh localmente)
 # ANTES do make — sem eles o clone e o nivel 100 falham no 3DS.
@@ -101,10 +103,14 @@ ASFLAGS := -g $(ARCH)
 
 LDFLAGS = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-# V2: citro2d/citro3d linkados (o app e so console e nao os usa,
-# mas estao na imagem devkitarm do Actions; o core nao exige
-# nenhuma lib alem de libctru + libm).
-LIBS := -lctru -lcitro2d -lcitro3d -lm
+# V2: citro2d/citro3d linkados — o app USA citro2d desde os sprites
+# (main.c + sprite.c). ORDEM IMPORTA com libs estaticas: dependentes
+# antes das dependencias (-lcitro2d -lcitro3d -lctru -lm). Com a ordem
+# antiga (-lctru primeiro) o link falhava com centenas de
+# "undefined reference" do libcitro2d.a/libcitro3d.a (build #23,
+# run 47514828647) — o mesmo erro do Cloner no build #2. O core nao
+# exige nenhuma lib alem de libctru + libm.
+LIBS := -lcitro2d -lcitro3d -lctru -lm
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level
