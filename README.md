@@ -674,6 +674,6 @@ source/enciclopedia.h    (textos de ajuda em pt-BR + tabela TM01-TM100)
 tools/download_sprites.py (baixa os sprites p/ sdmc:/3ds/PokemonSaveEditor/sprites/; --dex all = 1025)
 tools/check_sintaxe.sh   (gcc -fsyntax-only com stubs + check_sprites.py)
 tools/check_sprites.py   (confere sprite <-> especie e a logica de backup/clone)
-tools/stubs/             (headers 3ds.h/citro2d.h/ndsp.h falsos, so p/ checagem no PC)
+tools/stubs/             (headers 3ds.h/citro2d.h/ndsp/ndsp.h/ndsp/channel.h falsos, so p/ checagem no PC)
 .github/workflows/build.yml
 ```
