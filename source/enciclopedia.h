@@ -6,7 +6,7 @@
  * Cada topico e um texto com quebras de linha; a tela de ajuda
  * rola o texto com Cima/Baixo. Linhas com no maximo 40 colunas. */
 
-#define AJUDA_N_TOPICOS 8
+#define AJUDA_N_TOPICOS 9
 
 static const char* const AJUDA_TITULOS[AJUDA_N_TOPICOS] = {
     "O que e Nature?",
@@ -16,7 +16,8 @@ static const char* const AJUDA_TITULOS[AJUDA_N_TOPICOS] = {
     "Key Items",
     "O que e Shiny?",
     "O que e Pokerus?",
-    "Sobre / Creditos"
+    "Sobre / Creditos",
+    "Geracoes (Gen 1-7)"
 };
 
 static const char* const AJUDA_TEXTOS[AJUDA_N_TOPICOS] = {
@@ -229,7 +230,89 @@ static const char* const AJUDA_TEXTOS[AJUDA_N_TOPICOS] = {
     "item \"Musica\".\n"
     "\n"
     "MP3s proprios em:\n"
-    "3ds/PokemonSaveEditor/songs/"
+    "3ds/PokemonSaveEditor/songs/",
+    /* 8 - Geracoes (Gen 1-7) */
+    "GERACOES (GEN 1-7)\n"
+    "\n"
+    "O editor abre saves de\n"
+    "Gen 1 a Gen 7:\n"
+    "- Gen 1/2: Virtual Console\n"
+    "  (GB/GBC) do 3DS\n"
+    "- Gen 3: GBA VC (inject)\n"
+    "- Gen 4/5: cartucho DS\n"
+    "- Gen 6/7: cartucho 3DS\n"
+    "\n"
+    "COMO PEGAR O SAVE\n"
+    "\n"
+    "Abra o Checkpoint, escolha\n"
+    "o jogo e faca o backup.\n"
+    "O arquivo se chama \"main\"\n"
+    "e fica em:\n"
+    "3ds/Checkpoint/saves/\n"
+    "<jogo>/<slot>/main\n"
+    "\n"
+    "Vale para VC, DS e 3DS.\n"
+    "Para GBA VC (inject), o\n"
+    "Checkpoint precisa ser\n"
+    "recente; se ele nao listar\n"
+    "o jogo, extraia o .sav\n"
+    "com o GodMode9.\n"
+    "\n"
+    "NAO EXISTE GBA VC OFICIAL\n"
+    "DE POKEMON: os jogos de\n"
+    "GBA no VC do 3DS sao\n"
+    "sempre injects (o save\n"
+    "precisa ser do tipo\n"
+    "1024kbit / 128 KiB).\n"
+    "\n"
+    "SAVE NAO RECONHECIDO\n"
+    "\n"
+    "Se ao abrir aparecer\n"
+    "\"Save nao reconhecido\",\n"
+    "o core nao entendeu o\n"
+    "formato (ex.: hack ROM\n"
+    "que mudou o save).\n"
+    "NADA foi editado: o\n"
+    "arquivo continua igual.\n"
+    "Restaure o backup no\n"
+    "Checkpoint e nao tente\n"
+    "forcar: o app nunca\n"
+    "adivinha o formato.\n"
+    "\n"
+    "DINHEIRO POR GERACAO\n"
+    "\n"
+    "Maximo: 999.999 em\n"
+    "Gen 1-5 e 9.999.999\n"
+    "em Gen 6/7.\n"
+    "\n"
+    "SHINY E NATURE\n"
+    "\n"
+    "- Gen 1 NAO tem shiny:\n"
+    "  um build shiny clonado\n"
+    "  nasce normal.\n"
+    "- Gen 2: o shiny vem dos\n"
+    "  DVs e a nature vem da\n"
+    "  EXP: a tela de edicao\n"
+    "  nao oferece esses campos\n"
+    "  em Gen 1/2.\n"
+    "- Gen 3/4: sem habilidade\n"
+    "  oculta.\n"
+    "\n"
+    "FISICO OU ESPECIAL?\n"
+    "\n"
+    "Em Gen 1-3 nao existe a\n"
+    "divisao por golpe: o que\n"
+    "decide e o TIPO do golpe.\n"
+    "Ex.: todos os golpes de\n"
+    "Fire, Water, Electric,\n"
+    "Grass, Ice, Psychic,\n"
+    "Dragon e Dark sao\n"
+    "especiais; os demais\n"
+    "sao fisicos.\n"
+    "\n"
+    "SO VALE O QUE O JOGO\n"
+    "ACEITA: o resto fica\n"
+    "so de vitrine."
 };
 
 /* TM01-TM100 -> ID do golpe (lista Gen 6: X/Y/ORAS). */

@@ -16,6 +16,7 @@
 #include <time.h>
 #include "database.h"
 #include "savefile.h"
+#include "pksmcore_wrap.h"
 #include "listas.h"
 #include "listas_full.h"
 #include "enciclopedia.h"
@@ -23,7 +24,8 @@
 #include "audio.h"
 
 /* Pokemon Save Editor V2 (PKSM-Core) - por Darkness Metal
- * Editor de saves de Pokemon X/Y, ORAS e Sun/Moon/USUM no 3DS.
+ * Editor de saves de Pokemon Gen 1-7 no 3DS: VC (GB/GBC/GBA),
+ * cartucho DS (Gen 4/5) e 3DS (Gen 6/7).
  * Le saves descriptografados do Checkpoint (arquivo "main").
  * Interface toda em pt-BR. SEMPRE faz .bak antes de editar e
  * restaura de verdade se a verificacao falhar. O motor de saves
@@ -91,7 +93,7 @@ typedef struct {
     char file[MAX_PATH];
     long size;
     const GameInfo* game;
-    int versionKnown;   /* 1 se o title ID da pasta era conhecido */
+    int versionKnown;   /* 1 se o core reconheceu o save no load (ver loadSave) */
 } SaveEntry;
 
 static SaveEntry saves[MAX_SAVES];
@@ -182,41 +184,84 @@ static int countLines(const char* text) {
 
 /* ---------- contexto de jogo e vitrine ---------- */
 
-/* Geracao do jogo carregado (6 ou 7). Sem save, 7 (a visao mais
- * permissiva: Gen 7 aceita 807 especies, Gen 6 so 721). */
+/* Geracao do jogo carregado (1-7), a partir da geracao REAL do
+ * save (o core decide pelo conteudo — ver savefile_generation()).
+ * Sem save, 7 (a visao mais permissiva: Gen 7 aceita 807 especies,
+ * Gen 1 so 151). */
 static int jogo_atual_gen(void) {
-    if (curGame && (curGame->gen == 6 || curGame->gen == 7)) return curGame->gen;
+    int g = savefile_generation();
+    if (g >= 1 && g <= 7) return g;
+    if (curGame && curGame->gen >= 1 && curGame->gen <= 7) return curGame->gen;
     return 7;
 }
 
-/* 1 = o build e SO DE VITRINE no jogo `gen` (nao pode clonar nem
- * ser escolhido), 0 = injetavel. Incompatibilidade nao confirmada
- * = vitrine por padrao (dex invalido, build NULL, forma sem
- * entrada clonavel). */
-static int build_e_vitrine(const BuildPokemon* b, int gen) {
-    const EspecieFull* esp;
+/* Converte uma build da lista para o formato do shim (gate/clone).
+ * Mesmos campos, sem nome/descricao (que sao so UI). */
+static void build_to_pksm(const BuildPokemon* b, PksmBuild* out) {
     int i;
-    u8 bit;
-    if (b == NULL) return 1;
-    if (b->species < 1 || b->species > 1025) return 1;
-    bit = (gen == 6) ? JOGO_GEN6 : JOGO_GEN7;
-    esp = &ESPECIES_FULL[b->species - 1];
-    if ((esp->jogos & bit) == 0) return 1;
-    if (b->form == 0) return 0;
-    if (b->form == esp->forma_comp || b->form == esp->forma_hist) return 0;
-    for (i = 0; i < FORMAS_FULL_COUNT; i++) {
-        if (FORMAS_FULL[i].dex == b->species && FORMAS_FULL[i].clonavel == 1 &&
-            FORMAS_FULL[i].build.form == b->form) return 0;
-    }
-    return 1;
+    memset(out, 0, sizeof(*out));
+    if (b == NULL) return;
+    out->species = b->species;
+    out->form = b->form;
+    out->level = b->level;
+    out->nature = b->nature;
+    out->ability = b->ability;
+    out->ability_slot = b->ability_slot;
+    out->item = b->item;
+    for (i = 0; i < 4; i++) out->moves[i] = b->moves[i];
+    for (i = 0; i < 6; i++) { out->ivs[i] = b->ivs[i]; out->evs[i] = b->evs[i]; }
+    out->shiny = b->shiny;
+    out->gender = b->gender;
 }
 
-/* Texto dos jogos de uma especie (bitmask JOGO_GEN6/JOGO_GEN7). */
+/* 1 = o build e SO DE VITRINE na geracao `gen` (nao pode clonar
+ * nem ser escolhido), 0 = injetavel. A decisao e do
+ * build_legal_em_gen() (dados): especie, forma, 4 golpes (flags
+ * do learnset na geracao, incl. exclusivos de forma), habilidade
+ * (oculta vetada em Gen 3/4, ignorada em Gen 1/2) e item. Assim
+ * um build EDITADO para golpes legais da geracao pode clonar
+ * mesmo que o build padrao tenha um golpe ilegal nela.
+ * Excecao Gen 1: o item nao existe no jogo (o byte e o catchRate)
+ * e o shim descarta o item — o gate ignora o motivo ITEM em Gen 1
+ * (pksmcore_wrap.cpp, quirk (a)). Avaliar sem o item: senao todo
+ * build com item viraria vitrine em Gen 1, e o campo item fica
+ * escondido nessa geracao (o usuario nao poderia zerar o item).
+ * Incompatibilidade nao confirmada = vitrine por padrao (dex
+ * invalido, build NULL). */
+static int build_e_vitrine(const BuildPokemon* b, int gen) {
+    BuildPokemon tmp;
+    if (b == NULL) return 1;
+    if (b->species < 1 || b->species > 1025) return 1;
+    if (gen < 1 || gen > 7) gen = 7;
+    if (gen == 1 && b->item != 0) {
+        tmp = *b;
+        tmp.item = 0;
+        return build_legal_em_gen(&tmp, gen) ? 0 : 1;
+    }
+    return build_legal_em_gen(b, gen) ? 0 : 1;
+}
+
+/* Texto dos jogos de uma especie (bitmask de 7 bits JOGO_GEN1..7).
+ * Ex.: "Gen 1 (GB VC) + Gen 2 (GBC VC)", "XY/ORAS (Gen 6)".
+ * O buffer e estatico: o retorno so vale ate a proxima chamada. */
 static const char* jogos_txt(u8 jogos) {
-    if (jogos == 3) return "XY/ORAS + SM/USUM";
-    if (jogos == 1) return "XY/ORAS (Gen 6)";
-    if (jogos == 2) return "SM/USUM (Gen 7)";
-    return "nenhum (vitrine)";
+    static char buf[160];
+    static const char* const nomes[7] = {
+        "Gen 1 (GB VC)", "Gen 2 (GBC VC)", "Gen 3 (GBA VC)",
+        "Gen 4 (DS)", "Gen 5 (DS)", "XY/ORAS (Gen 6)", "SM/USUM (Gen 7)"
+    };
+    int g, pos = 0, first = 1;
+    buf[0] = '\0';
+    for (g = 0; g < 7; g++) {
+        if (jogos & (u8)(1 << g)) {
+            pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos,
+                            "%s%s", first ? "" : " + ", nomes[g]);
+            first = 0;
+            if (pos >= (int)sizeof(buf) - 1) break;
+        }
+    }
+    if (first) return "nenhum (vitrine)";
+    return buf;
 }
 
 /* ---------- desenho (citro2d) ---------- */
@@ -349,8 +394,25 @@ static const char* listEntryName(int pos) {
     return listFormas ? FORMAS_FULL[i].nome : ESPECIES_FULL[i].nome;
 }
 
+/* Vitrine da ENTRADA da lista na geracao atual (bit 1 << (gen-1)).
+ * Visao de especies: usa esp->jogos (a especie existe na geracao?).
+ * Visao de formas: so a forma clonavel e com o bit da geracao
+ * passa; forma sem build de clone e sempre vitrine (info, aura
+ * vermelha, sem clone). A vitrine do BUILD (detalhes/doClone) e
+ * outra coisa: build_e_vitrine() sobre o build (possivelmente
+ * editado). */
 static int listEntryVitrine(int pos) {
-    return build_e_vitrine(listEntryBuild(pos), jogo_atual_gen());
+    int i;
+    u8 bit = (u8)(1 << (jogo_atual_gen() - 1));
+    if (pos < 0 || pos >= listIdxCount) return 1;
+    i = listIdx[pos];
+    if (listFormas) {
+        if (i < 0 || i >= FORMAS_FULL_COUNT) return 1;
+        if (!FORMAS_FULL[i].clonavel) return 1;
+        return (FORMAS_FULL[i].jogos & bit) == 0;
+    }
+    if (i < 0 || i >= ESPECIES_FULL_COUNT) return 1;
+    return (ESPECIES_FULL[i].jogos & bit) == 0;
 }
 
 /* Forma da entrada selecionada (NULL na visao de especies). */
@@ -375,7 +437,7 @@ static const BuildPokemon* effectiveBuild(void) {
 /* Contagens do cabecalho da lista no jogo atual. */
 static void contarLista(int* total, int* clon, int* vitr) {
     int gen = jogo_atual_gen();
-    u8 bit = (gen == 6) ? JOGO_GEN6 : JOGO_GEN7;
+    u8 bit = (u8)(1 << (gen - 1));
     int i, c = 0, t;
     if (listFormas) {
         t = FORMAS_FULL_COUNT;
@@ -428,31 +490,69 @@ static void editItemDisplay(char* dst, int dstsz, u16 item) {
     else snprintf(dst, dstsz, "%s", item_get_name(item));
 }
 
-/* Valor atual do campo `field` do build em edicao, para exibicao. */
+/* 1 se o campo `field` existe na geracao do save carregado.
+ * Habilidade e nature nao existem em Gen 1/2 (Gen 2 deriva a
+ * nature da EXP — o shim resolve; nao ha escolha a oferecer).
+ * Item nao existe em Gen 1. Campos escondidos nao sao navegaveis
+ * nem abrem o seletor (ver editMoveSel e o A de SCR_EDIT). */
+static int editFieldVisible(int field) {
+    int gen = jogo_atual_gen();
+    if (field == 4) return gen >= 3;
+    if (field == 5) return gen >= 3;
+    if (field == 6) return gen >= 2;
+    return 1;
+}
+
+/* Avanca editSel em `dir` (+1/-1) ate o proximo campo visivel. */
+static void editMoveSel(int dir) {
+    int k;
+    for (k = 0; k < 7; k++) {
+        editSel = (editSel + dir + 7) % 7;
+        if (editFieldVisible(editSel)) return;
+    }
+}
+
+/* Valor atual do campo `field` do build em edicao, para exibicao.
+ * Campos que nao existem na geracao mostram "sem ..." em vez de
+ * um valor que o jogo nao usa. */
 static void editFieldValue(int field, char* dst, int dstsz) {
     const BuildPokemon* b = &editBuild;
     if (field <= 3) snprintf(dst, dstsz, "%s", full_move_name(b->moves[field]));
     else if (field == 4) {
-        if (b->ability_slot == 2) snprintf(dst, dstsz, "%s (oculta)", full_ability_name(b->ability));
+        if (jogo_atual_gen() < 3) snprintf(dst, dstsz, "sem habilidade");
+        else if (b->ability_slot == 2) snprintf(dst, dstsz, "%s (oculta)", full_ability_name(b->ability));
         else snprintf(dst, dstsz, "%s", full_ability_name(b->ability));
     }
-    else if (field == 5) snprintf(dst, dstsz, "%s", nature_get_name(b->nature));
-    else editItemDisplay(dst, dstsz, b->item);
+    else if (field == 5) {
+        if (jogo_atual_gen() < 3) snprintf(dst, dstsz, "sem nature");
+        else snprintf(dst, dstsz, "%s", nature_get_name(b->nature));
+    }
+    else {
+        if (jogo_atual_gen() < 2) snprintf(dst, dstsz, "sem item");
+        else editItemDisplay(dst, dstsz, b->item);
+    }
 }
 
 /* Monta as opcoes do seletor para o campo `pickField`, a partir do
- * build em edicao e do jogo atual. Golpes: learnset da especie
- * (LEARN_OFFSET), sem os 3 golpes dos outros slots; vitrine nos
- * golpes ilegais no jogo atual (inclui MOVE_LATER). Habilidade:
- * se a forma != 0, so a do proprio build; senao hab1/hab2/oculta
- * da especie. Nature: as 25, todas legais. Item: "Nenhum" + os 62
- * itens da tabela (todos Gen 6/7); vitrine nos que nao existem no
- * jogo atual. */
+ * build em edicao e do jogo atual (bit 1 << (gen-1)).
+ * Golpes: learnset da especie (LEARN_OFFSET), sem os 3 golpes dos
+ * outros slots; vitrine nos golpes sem a flag da geracao carregada
+ * (inclui MOVE_LATER). LEARN_MOVES e u32: as flags Gen 1-7 +
+ * MOVE_LATER vivem nos bits 13-20 — ler como u16 TRUNCAVA os bits
+ * 16-20 (flags Gen 4-7 e MOVE_LATER) e marcava esses golpes como
+ * legais em qualquer geracao. Habilidade: so as legais na geracao
+ * (habilidade_legal_em_gen / hab*_gen); oculta nao existe em
+ * Gen 3/4 e some da lista nessas geracoes; em Gen 1/2 o campo nem
+ * abre (ver editFieldVisible). Nature: as 25, todas legais, so em
+ * Gen 3+. Item: "Nenhum" + os itens da tabela, com vitrine nos
+ * que nao existem na geracao (ITEM_GEN); em Gen 1 o campo nem
+ * abre. Formas nao passam por aqui: a lista de formas ja filtra
+ * por FORMAS_FULL.jogos (ver listEntryVitrine). */
 static void rebuildPickIndex(void);
 static void buildPickOptions(void) {
     const BuildPokemon* b = &editBuild;
     int gen = jogo_atual_gen();
-    u8 bit = (gen == 6) ? JOGO_GEN6 : JOGO_GEN7;
+    u8 bit = (u8)(1 << (gen - 1));
     int i, n = 0;
     pickCount = 0; pickSel = 0; pickSearch = 0;
     if (b->species < 1 || b->species > 1025) { rebuildPickIndex(); return; }
@@ -460,7 +560,7 @@ static void buildPickOptions(void) {
         u32 start = LEARN_OFFSET[b->species];
         u32 end = LEARN_OFFSET[b->species + 1];
         for (i = (int)start; i < (int)end && n < 400; i++) {
-            u16 entry = LEARN_MOVES[i];
+            u32 entry = LEARN_MOVES[i];
             u16 mv = (u16)(entry & 0x1FFF);
             u8 flags = (u8)((entry >> 13) & 0xFF);
             int j, dup = 0;
@@ -476,22 +576,33 @@ static void buildPickOptions(void) {
         }
     } else if (pickField == 4) {
         const EspecieFull* esp = &ESPECIES_FULL[b->species - 1];
-        if (b->form != 0) {
-            pickOpts[n].id = b->ability; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++;
+        if (gen < 3) {
+            /* Gen 1/2 nao tem habilidade: sem opcoes (o campo nem
+             * abre — ver editFieldVisible). */
+        } else if (b->form != 0) {
+            pickOpts[n].id = b->ability;
+            pickOpts[n].vitrine = habilidade_legal_em_gen(b->ability, gen) ? 0 : 1;
+            pickOpts[n].slot = b->ability_slot; n++;
         } else {
-            if (esp->hab1) { pickOpts[n].id = esp->hab1; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++; }
-            if (esp->hab2) { pickOpts[n].id = esp->hab2; pickOpts[n].vitrine = 0; pickOpts[n].slot = 1; n++; }
-            if (esp->hab_oculta) { pickOpts[n].id = esp->hab_oculta; pickOpts[n].vitrine = 0; pickOpts[n].slot = 2; n++; }
+            if (esp->hab1) { pickOpts[n].id = esp->hab1; pickOpts[n].vitrine = habilidade_legal_em_gen(esp->hab1, gen) ? 0 : 1; pickOpts[n].slot = 0; n++; }
+            if (esp->hab2) { pickOpts[n].id = esp->hab2; pickOpts[n].vitrine = habilidade_legal_em_gen(esp->hab2, gen) ? 0 : 1; pickOpts[n].slot = 1; n++; }
+            if (esp->hab_oculta) { pickOpts[n].id = esp->hab_oculta; pickOpts[n].vitrine = habilidade_legal_em_gen(esp->hab_oculta, gen) ? 0 : 1; pickOpts[n].slot = 2; n++; }
         }
     } else if (pickField == 5) {
-        for (i = 0; i < 25; i++) { pickOpts[n].id = (u16)i; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++; }
+        /* Gen 1/2 nao tem nature: sem opcoes (o campo nem abre). */
+        if (gen >= 3) {
+            for (i = 0; i < 25; i++) { pickOpts[n].id = (u16)i; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++; }
+        }
     } else if (pickField == 6) {
-        pickOpts[n].id = 0; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++;
-        for (i = 0; i < ITENS_EDIT_COUNT && n < 400; i++) {
-            pickOpts[n].id = ITENS_EDIT[i].id;
-            pickOpts[n].vitrine = ((ITENS_EDIT[i].jogos & bit) == 0) ? 1 : 0;
-            pickOpts[n].slot = 0;
-            n++;
+        /* Gen 1 nao tem item: sem opcoes (o campo nem abre). */
+        if (gen >= 2) {
+            pickOpts[n].id = 0; pickOpts[n].vitrine = 0; pickOpts[n].slot = 0; n++;
+            for (i = 0; i < ITENS_EDIT_COUNT && n < 400; i++) {
+                pickOpts[n].id = ITENS_EDIT[i].id;
+                pickOpts[n].vitrine = ((ITENS_EDIT[i].jogos & bit) == 0) ? 1 : 0;
+                pickOpts[n].slot = 0;
+                n++;
+            }
         }
     }
     pickCount = n;
@@ -619,7 +730,12 @@ static void refreshPartyCache(void) {
     }
 }
 
-/* Carrega o save idx na memoria. 0 ok, <0 erro. */
+/* Carrega o save idx na memoria. 0 ok, <0 erro (-5: o core nao
+ * reconheceu o save; -6: geracao fora de 1-7). O jogo exibido e o
+ * *out_game devolvido por savefile_load (nome exato do core, por
+ * Title ID da pasta quando houver, senao por geracao+tamanho,
+ * senao generico com o nome do Sav) — nao o palpite da varredura.
+ * Em falha, NADA foi escrito: o arquivo em disco nao muda. */
 static int loadSave(int idx) {
     const GameInfo* g = NULL;
     u8* buf = NULL;
@@ -629,7 +745,8 @@ static int loadSave(int idx) {
     freeCurSave();
     r = savefile_load(saves[idx].file, &buf, &sz, &g);
     if (r != 0) return r;
-    curBuf = buf; curSize = sz; curGame = saves[idx].game;
+    curBuf = buf; curSize = sz; curGame = g;
+    saves[idx].versionKnown = 1; /* o core reconheceu o save */
     snprintf(curPath, sizeof(curPath), "%s", saves[idx].file);
     curSaveIdx = idx;
     refreshPartyCache();
@@ -653,6 +770,14 @@ static int restoreCurBackup(void) {
     return ok;
 }
 
+/* Lista TODO arquivo "main" em
+ * sdmc:/3ds/Checkpoint/saves/<jogo>/<slot>/main — sem filtro por
+ * Title ID (modelo do Cloner): hack ROMs e injects Gen 3 entram
+ * assim, com a pasta sem Title ID conhecido. `game` e so um
+ * palpite por game_by_title (prefix match: "<id> <nome>") quando
+ * houver; sem palpite, NULL — o jogo de verdade so e conhecido
+ * depois do load, quando o core reconhece o save pelo conteudo
+ * (versionKnown so vira 1 em loadSave). */
 static void scanSaves(void) {
     DIR* d;
     struct dirent* e;
@@ -665,7 +790,7 @@ static void scanSaves(void) {
         DIR* dg;
         struct dirent* eb;
         if (e->d_name[0] == '.') continue;
-        g = game_by_title(e->d_name); /* os 16 primeiros chars sao o title ID */
+        g = game_by_title(e->d_name); /* prefix match no nome da pasta */
         snprintf(gpath, sizeof(gpath), "%s/%s", "sdmc:/3ds/Checkpoint/saves", e->d_name);
         dg = opendir(gpath);
         if (!dg) continue;
@@ -679,15 +804,14 @@ static void scanSaves(void) {
             if (stat(mainFile, &st) != 0 || S_ISDIR(st.st_mode)) continue;
             if (saveCount >= MAX_SAVES) break;
             {
-                const GameInfo* gg = g ? g : game_by_size(st.st_size);
                 SaveEntry* s = &saves[saveCount];
                 memset(s, 0, sizeof(*s));
                 snprintf(s->name, sizeof(s->name), "%s", eb->d_name);
                 snprintf(s->folder, sizeof(s->folder), "%s", sub);
                 snprintf(s->file, sizeof(s->file), "%s", mainFile);
                 s->size = st.st_size;
-                s->game = gg;
-                s->versionKnown = (g != NULL) ? 1 : 0;
+                s->game = g; /* palpite da pasta; NULL = o core decide ao abrir */
+                s->versionKnown = 0;
                 saveCount++;
             }
         }
@@ -699,11 +823,18 @@ static void scanSaves(void) {
 
 /* ---------- ACOES DE EDICAO (sempre com .bak antes) ---------- */
 
-/* Dinheiro maximo. Retorna 0 ok, <0 erro (mensagem ja definida). */
+/* Dinheiro maximo DA GERACAO do save aberto (999999 em Gen 1-5,
+ * 9999999 em Gen 6/7 — pksmcore_money_max()). Comparar e escrever
+ * contra o cap da geracao: com o MONEY_MAX fixo, o valor certo
+ * de Gen 1-5 seria reprovado na verificacao e restauraria o
+ * backup a toa. Retorna 0 ok, <0 erro (mensagem ja definida). */
 static int doMoneyMax(void) {
+    u32 cap;
     int r;
     if (!curBuf || !curGame) return -1;
-    if (savefile_money(curBuf, curGame) == (u32)MONEY_MAX) return 1;
+    cap = pksmcore_money_max();
+    if (cap == 0) cap = (u32)MONEY_MAX;
+    if (savefile_money(curBuf, curGame) == cap) return 1;
     if (!savefile_backup(curPath)) { setMsg("Falha no backup. Nao editei.", COL_RED); return -1; }
     r = savefile_set_money_max(curBuf, curGame);
     if (r != 0) {
@@ -720,7 +851,7 @@ static int doMoneyMax(void) {
     {
         int idx = curSaveIdx;
         if (loadSave(idx) != 0) { setMsg("Erro ao reler o save.", COL_RED); return -1; }
-        if (savefile_money(curBuf, curGame) != (u32)MONEY_MAX) {
+        if (savefile_money(curBuf, curGame) != cap) {
             if (restoreCurBackup()) setMsg("Verificacao falhou. Backup restaurado.", COL_RED);
             else setMsg("Falhou e NAO restaurei o .bak!", COL_RED);
             return -1;
@@ -766,6 +897,13 @@ static int doToggleShiny(int slot) {
     int wasShiny;
     if (!curBuf || !curGame) return -1;
     if (slot < 0 || slot >= 6) return -1;
+    if (jogo_atual_gen() == 1) {
+        /* Gen 1 nao tem shiny no jogo: o shim recusa com -2 sem
+         * tocar no save. Mensagem especifica, sem backup nem
+         * tentativa de escrita. */
+        setMsg("Gen 1 nao tem shiny.", COL_RED);
+        return -1;
+    }
     if (curParty[slot].empty) { setMsg("Slot vazio, nao ha Pokemon.", COL_RED); return -1; }
     wasShiny = curParty[slot].shiny;
     if (!savefile_backup(curPath)) { setMsg("Falha no backup. Nao editei.", COL_RED); return -1; }
@@ -800,17 +938,33 @@ static int doClone(const BuildPokemon* b, int dest, int slot) {
     time_t now;
     struct tm* tmv;
     int r, box = 0, bslot = 0;
+    PksmBuild pb;
     if (!b || !curBuf || !curGame) return -1;
+    if (curSaveIdx < 0 || curSaveIdx >= saveCount) return -1;
     /* TRAVA DE VITRINE (garantia final): antes de qualquer backup
-     * ou escrita, recusa builds showcase no jogo atual. A tela de
+     * ou escrita, recusa builds showcase na geracao atual. A tela de
      * detalhes ja recusa antes, mas esta trava protege todos os
      * caminhos que chegam aqui. Nao escreve nada. */
     if (build_e_vitrine(b, jogo_atual_gen())) {
         setMsg("So de vitrine neste jogo. Nao pode clonar.", COL_RED);
         return -1;
     }
-    if (!saves[curSaveIdx].versionKnown) {
-        setMsg("Jogo nao identificado (pasta sem title ID). Clone bloqueado.", COL_RED);
+    /* O save so e "conhecido" de verdade quando o core o reconheceu
+     * pelo conteudo (loadSave ok). Pasta sem Title ID conhecido
+     * NAO bloqueia mais: e o caso dos injects Gen 3 e das hack ROMs
+     * com formato original — o core ja validou o save ao abrir.
+     * Sem save carregado ou sem reconhecimento do core, bloqueia. */
+    if (savefile_generation() < 1 || savefile_generation() > 7) {
+        setMsg("Save nao reconhecido pelo core. Nao clonei.", COL_RED);
+        return -1;
+    }
+    /* Gate do core (dry-run, sem escrever nada): valida especie,
+     * golpes, forma, habilidade, item e bola com as tabelas do
+     * proprio core e devolve o motivo exato da recusa. */
+    build_to_pksm(b, &pb);
+    r = pksmcore_gate_build(&pb, (u32)svcGetSystemTick());
+    if (r != CLONE_OK) {
+        setMsg(pksmcore_reason_text(r), COL_RED);
         return -1;
     }
     /* V2: TID/SID/OT sao lidos do proprio save pelo PKSM-Core, entao
@@ -841,14 +995,20 @@ static int doClone(const BuildPokemon* b, int dest, int slot) {
     }
     {
         int idx = curSaveIdx;
+        int gen;
         if (loadSave(idx) != 0) { setMsg("Erro ao reler o save.", COL_RED); return -1; }
+        gen = jogo_atual_gen();
         /* Verificacao pos-clone: especie, nivel e shiny (antes era
          * so a especie — um clone com o nivel ou o shiny errado
-         * passaria batido). */
+         * passaria batido). Em Gen 1 NAO ha shiny no jogo: um build
+         * shiny clonado nasce normal, entao a checagem de shiny e
+         * pulada nessa geracao (senao ela falharia e restauraria
+         * o backup a toa). Em Gen 2 o shiny e derivado dos DVs e a
+         * checagem continua valida. */
         if (dest == 0) {
             if (curParty[slot].empty || curParty[slot].species != b->species ||
                 curParty[slot].level != b->level ||
-                curParty[slot].shiny != (b->shiny != 0)) {
+                (gen != 1 && curParty[slot].shiny != (b->shiny != 0))) {
                 if (restoreCurBackup()) setMsg("Verificacao falhou. Backup restaurado.", COL_RED);
                 else setMsg("Falhou e NAO restaurei o .bak!", COL_RED);
                 return -1;
@@ -857,7 +1017,7 @@ static int doClone(const BuildPokemon* b, int dest, int slot) {
             PartyPkm chk;
             if (savefile_read_box(curBuf, curGame, box, bslot, &chk) != 0 ||
                 chk.species != b->species || chk.level != b->level ||
-                chk.shiny != (b->shiny != 0)) {
+                (gen != 1 && chk.shiny != (b->shiny != 0))) {
                 if (restoreCurBackup()) setMsg("Verificacao falhou. Backup restaurado.", COL_RED);
                 else setMsg("Falhou e NAO restaurei o .bak!", COL_RED);
                 return -1;
@@ -902,10 +1062,10 @@ static void drawTop(void) {
                          (menuSel == 4) ? COL_GREEN : COL_WHITE);
         }
         drawTextLine(8.0f, 110.0f, sep, COL_GRAY);
-        drawTextLine(8.0f, 123.0f, "X/Y, ORAS, Sun/Moon, Ultra Sun/Moon", COL_YELLOW);
+        drawTextLine(8.0f, 123.0f, "Gen 1-7: VC, DS e 3DS (ver enciclopedia)", COL_YELLOW);
         drawTextLine(8.0f, 136.0f, "Saves do Checkpoint (arquivo \"main\").", COL_WHITE);
         if (curBuf && curGame) {
-            snprintf(buf, sizeof(buf), "Save carregado: %s", curGame->name);
+            snprintf(buf, sizeof(buf), "Save carregado: %s (Gen %d)", curGame->name, curGame->gen);
             truncLine(buf, buf, 60);
             drawTextLine(8.0f, 149.0f, buf, COL_GREEN);
             snprintf(buf, sizeof(buf), "Treinador: %s", curParty[0].empty ? "?" : curParty[0].ot_name);
@@ -940,7 +1100,7 @@ static void drawTop(void) {
                          (i == saveSel) ? ">" : " ", nameT,
                          s->game ? s->game->name : "Jogo desconhecido",
                          (long)(s->size / 1024),
-                         s->versionKnown ? "" : " (versao?)");
+                         s->game ? "" : " (o core decide ao abrir)");
                 truncLine(buf, buf, 60);
                 drawTextLine(8.0f, 32.0f + (float)(i - saveScroll) * (float)TOP_STEP, buf,
                              (i == saveSel) ? COL_GREEN : COL_WHITE);
@@ -957,12 +1117,18 @@ static void drawTop(void) {
             drawTextLine(8.0f, 6.0f, "Nenhum save carregado.", COL_RED);
             break;
         }
-        snprintf(buf, sizeof(buf), "TIME - %s", curGame->name);
+        snprintf(buf, sizeof(buf), "TIME - %s (Gen %d)", curGame->name, curGame->gen);
         truncLine(buf, buf, 44);
         drawTextLine(8.0f, 6.0f, buf, COL_DARK);
         snprintf(buf, sizeof(buf), "Treinador: %s", curParty[0].empty ? "?" : curParty[0].ot_name);
         drawTextLine(8.0f, 19.0f, buf, COL_WHITE);
-        snprintf(buf, sizeof(buf), "Dinheiro: %u / 9.999.999", (unsigned)savefile_money(curBuf, curGame));
+        {
+            /* Cap de dinheiro da geracao (999999 em Gen 1-5,
+             * 9999999 em Gen 6/7). */
+            u32 cap = pksmcore_money_max();
+            if (cap == 0) cap = (u32)MONEY_MAX;
+            snprintf(buf, sizeof(buf), "Dinheiro: %u / %u", (unsigned)savefile_money(curBuf, curGame), (unsigned)cap);
+        }
         drawTextLine(8.0f, 32.0f, buf, COL_YELLOW);
         for (i = 0; i < 6; i++) {
             float y1 = 48.0f + (float)i * 2.0f * (float)TOP_STEP;
@@ -1103,14 +1269,21 @@ static void drawTop(void) {
             drawTextLine(104.0f, y, "SO DE VITRINE — nao pode clonar", COL_RED); y += (float)TOP_STEP;
             drawTextLine(104.0f, y, "neste jogo.", COL_RED); y += (float)TOP_STEP;
         }
-        snprintf(buf, sizeof(buf), "Nature: %s", nature_get_name(b->nature));
+        if (jogo_atual_gen() == 1 && b->shiny) {
+            drawTextLine(104.0f, y, "Shiny nao existe em Gen 1: nasce normal.", COL_YELLOW); y += (float)TOP_STEP;
+        }
+        /* Nature nao existe em Gen 1/2 (em Gen 2 ela vem da EXP). */
+        if (jogo_atual_gen() < 3) snprintf(buf, sizeof(buf), "Nature: (nao existe nesta geracao)");
+        else snprintf(buf, sizeof(buf), "Nature: %s", nature_get_name(b->nature));
         drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
         /* A habilidade do clone vem do SLOT (tabela Personal do
          * save), nao do ID da lista. Gengar e o unico da lista
          * cuja habilidade muda de geracao: Levitate (26) em
          * Gen 6, Cursed Body (130) em Gen 7. Sem save carregado,
-         * mostra a da lista (Gen 6). */
-        {
+         * mostra a da lista (Gen 6). Em Gen 1/2 nao ha habilidade. */
+        if (jogo_atual_gen() < 3) {
+            drawTextLine(104.0f, y, "Ability: (nao existe nesta geracao)", COL_GRAY); y += (float)TOP_STEP;
+        } else {
             u16 dispAbility = b->ability;
             if (b->species == 94 && b->ability_slot == 0 && curGame && curGame->gen == 7)
                 dispAbility = 130; /* Cursed Body */
@@ -1119,9 +1292,11 @@ static void drawTop(void) {
             drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
             y = escrever_quebrado(ability_get_desc(dispAbility), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
         }
-        snprintf(buf, sizeof(buf), "Item: %s", b->item ? item_get_name(b->item) : "Nenhum");
+        /* Item nao existe em Gen 1 (o byte e o catchRate). */
+        if (jogo_atual_gen() == 1) snprintf(buf, sizeof(buf), "Item: (nao existe em Gen 1)");
+        else snprintf(buf, sizeof(buf), "Item: %s", b->item ? item_get_name(b->item) : "Nenhum");
         drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-        if (b->item) y = escrever_quebrado(item_get_desc(b->item), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
+        if (b->item && jogo_atual_gen() != 1) y = escrever_quebrado(item_get_desc(b->item), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
         snprintf(buf, sizeof(buf), "Golpes: %s, %s, %s, %s",
                full_move_name(b->moves[0]), full_move_name(b->moves[1]),
                full_move_name(b->moves[2]), full_move_name(b->moves[3]));
@@ -1153,8 +1328,12 @@ static void drawTop(void) {
                      EDIT_FIELD_NAMES[fld], val);
             truncLine(buf, buf, 48);
             drawTextLine(8.0f, 45.0f + (float)fld * (float)TOP_STEP, buf,
-                         (fld == editSel) ? COL_GREEN : COL_WHITE);
+                         (fld == editSel) ? COL_GREEN : (editFieldVisible(fld) ? COL_WHITE : COL_GRAY));
         }
+        if (jogo_atual_gen() < 3)
+            drawTextLine(8.0f, 45.0f + 8.0f * (float)TOP_STEP, "Gen 1/2: sem habilidade e sem nature.", COL_GRAY);
+        else if (jogo_atual_gen() == 1)
+            drawTextLine(8.0f, 45.0f + 8.0f * (float)TOP_STEP, "Gen 1: sem item.", COL_GRAY);
         if (editDirty)
             drawTextLine(8.0f, 45.0f + 7.0f * (float)TOP_STEP, "Build editada — Y restaura a original.", COL_YELLOW);
         else
@@ -1283,7 +1462,7 @@ static void drawTop(void) {
             }
             drawTextLine(8.0f, 188.0f, "HM01 Cut, HM02 Fly, HM03 Surf, HM04 Strength", COL_GRAY);
             drawTextLine(8.0f, 201.0f, "HM05 Waterfall, HM06 Rock Smash, HM07 Dive", COL_GRAY);
-            drawTextLine(8.0f, 214.0f, "(SM/USUM usam Ride Pager, sem HM.)", COL_GRAY);
+            drawTextLine(8.0f, 214.0f, "(SM/USUM usam Ride Pager, sem HM. Tabela Gen 6.)", COL_GRAY);
         }
         break;
     }
@@ -1483,7 +1662,7 @@ int main(int argc, char** argv) {
             case SCR_SAVES: if (saveCount > 0) saveSel = (saveSel + saveCount - 1) % saveCount; break;
             case SCR_PARTY: partySel = (partySel + 5) % 6; break;
             case SCR_LIST: if (listIdxCount > 0) listSel = (listSel + listIdxCount - 1) % listIdxCount; break;
-            case SCR_EDIT: editSel = (editSel + 6) % 7; break;
+            case SCR_EDIT: editMoveSel(-1); break;
             case SCR_PICK: if (pickIdxCount > 0) pickSel = (pickSel + pickIdxCount - 1) % pickIdxCount; break;
             case SCR_CLONE_DEST: cloneDestSel = (cloneDestSel + 1) % 2; break;
             case SCR_CLONE_SLOT: cloneSlotSel = (cloneSlotSel + 5) % 6; break;
@@ -1499,7 +1678,7 @@ int main(int argc, char** argv) {
             case SCR_SAVES: if (saveCount > 0) saveSel = (saveSel + 1) % saveCount; break;
             case SCR_PARTY: partySel = (partySel + 1) % 6; break;
             case SCR_LIST: if (listIdxCount > 0) listSel = (listSel + 1) % listIdxCount; break;
-            case SCR_EDIT: editSel = (editSel + 1) % 7; break;
+            case SCR_EDIT: editMoveSel(1); break;
             case SCR_PICK: if (pickIdxCount > 0) pickSel = (pickSel + 1) % pickIdxCount; break;
             case SCR_CLONE_DEST: cloneDestSel = (cloneDestSel + 1) % 2; break;
             case SCR_CLONE_SLOT: cloneSlotSel = (cloneSlotSel + 1) % 6; break;
@@ -1620,7 +1799,8 @@ int main(int argc, char** argv) {
                     int r = loadSave(saveSel);
                     if (r == 0) { screen = SCR_PARTY; partySel = 0; setMsg("Save carregado.", COL_GREEN); }
                     else if (r == -2) setMsg("Tamanho de save desconhecido.", COL_RED);
-                    else if (r == -5) setMsg("Save nao reconhecido pelo PKSM-Core.", COL_RED);
+                    else if (r == -5) setMsg("Save nao reconhecido. Nao editei nada.", COL_RED);
+                    else if (r == -6) setMsg("Geracao nao suportada (Gen 8/9?). Nao editei nada.", COL_RED);
                     else setMsg("Falha ao abrir o save.", COL_RED);
                 }
                 acted = 1;
@@ -1677,9 +1857,16 @@ int main(int argc, char** argv) {
             }
             case SCR_EDIT:
                 cancelConfirm();
-                pickField = editSel;
-                buildPickOptions();
-                screen = SCR_PICK;
+                if (!editFieldVisible(editSel)) {
+                    /* Campo escondido na geracao (ex.: habilidade em
+                     * Gen 1/2): nao abre o seletor. A navegacao ja
+                     * pula esses campos; este e so o guarda extra. */
+                    setMsg("Este campo nao existe nesta geracao.", COL_RED);
+                } else {
+                    pickField = editSel;
+                    buildPickOptions();
+                    screen = SCR_PICK;
+                }
                 acted = 1;
                 break;
             case SCR_PICK: {
