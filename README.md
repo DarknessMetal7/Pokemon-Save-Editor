@@ -234,6 +234,7 @@ carregado e verifica contra esse mesmo cap.
 ### Listas de builds (todos os Pokémon)
 - **D-pad**: navegar (10 por página) — **A**: ver detalhes
 - **L/R**: pular de geração — **Y**: busca por letra — **SELECT**: alternar espécies/formas
+- **X**: alterna **só os do jogo** ↔ **ver todos** — por padrão a lista mostra só os Pokémon do jogo carregado; com X aparecem os 1025, e os de jogos posteriores ficam com aura vermelha de vitrine (se houver filtro de letra ativo, X limpa o filtro primeiro). O cabeçalho mostra a visão atual — "Lista — Unova (649)" filtrada, "Lista — Todos (1025)" completa — e a ação do X na própria tela. **Sem save carregado**, a lista mostra tudo e X não filtra (não há jogo para filtrar).
 - Na tela de detalhes: **A** (2x) clona o Pokémon — **X**: editar o build (só se for clonável e houver save carregado)
 - Depois escolha o destino: **Time** (escolhe o slot — o Pokémon que
   estiver lá é **substituído**) ou **Caixa** (primeiro espaço livre).
@@ -259,7 +260,9 @@ As listas antigas de **30 competitivos + 30 de história deixaram de
 existir como limite do editor** ("esquece esses 30"): o editor agora
 lista **todas as 1025 espécies (Gens 1–9)**, cada uma com dois builds
 clonáveis — um **competitivo** (variação 1 do pacote pksmfull) e um
-de **história/pós-game**. Os builds curados do pksmfull que caem na
+de **história/pós-game**. Por padrão a lista mostra **só as espécies
+do jogo carregado** (Opção B, decisão do usuário 2026-12-05); **X**
+mostra todas as 1025 (ver "Listas de builds" acima). Os builds curados do pksmfull que caem na
 variação 1 (7 competitivos e 30 de história) continuam marcados como
 **[curado]** nos detalhes; os demais builds foram gerados a partir
 dos dados oficiais e marcados como **[gerado]**.
@@ -282,8 +285,9 @@ Contagens (conferidas contra os CSVs do pacote pksmfull):
   As outras 288 são só de vitrine — incluindo Landorus-Therian, cuja
   entrada de espécie #645 **já é** a forma Therian (por isso não há
   entrada de forma separada para ela).
-- **Sem save carregado**, a lista abre na visão Gen 7 (a mais
-  permissiva) e avisa na tela de baixo.
+- **Sem save carregado**, a lista mostra as 1025 espécies (a aura de
+  vitrine é calculada na visão Gen 7, a mais permissiva) e avisa na
+  tela de baixo; o filtro "só os do jogo" só vale com save carregado.
 
 ### O que é "só de vitrine" (showcase)
 
@@ -351,13 +355,15 @@ alterado nas tabelas): **B** volta aos detalhes mantendo as edições,
 **Y** restaura o build original. Ao trocar de espécie, as edições
 são descartadas.
 
-**Ressalva conhecida — Rotom-Wash:** o seletor de golpes usa o
+**Rotom-Wash — corrigido (2026-12-05):** o seletor de golpes usa o
 learnset da espécie base (Rotom), então o **Hydro Pump** (golpe
-exclusivo da forma Wash) **não aparece** como opção na edição — o
-build curado do Rotom-Wash já vem com os golpes corretos, mas não
-dá para (re)escolher o Hydro Pump ali. Para corrigir, o gerador
-(`tools/gerar_listas_full.py`) precisaria incluir os golpes de
-forma no learnset — ficou para depois.
+exclusivo da forma Wash) não aparecia como opção na edição. Agora
+`buildPickOptions` (source/main.c) acrescenta o Hydro Pump (id 56,
+flags 120 = Gen 4–7, iguais às de `FORM_LEARN` em listas_full.c)
+quando a espécie é 479 e a forma é 2 — o `build_legal_em_gen` já
+aceitava o golpe, faltava só ele aparecer no seletor. O build
+curado do Rotom-Wash já vinha com os golpes corretos; agora dá
+para (re)escolher o Hydro Pump na edição também.
 
 **Nota — Gengar muda de habilidade conforme a geração:** em
 X/Y/ORAS o slot 0 é Levitate; em Sun/Moon/Ultra Sun/Moon o slot 0
