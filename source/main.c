@@ -109,6 +109,10 @@ static int listFormas = 0; /* 0 = especies, 1 = formas */
 static int listIdx[1025]; /* posicao -> indice em ESPECIES_FULL/FORMAS_FULL */
 static int listIdxCount = 0;
 static char listSearch = 0; /* 0 = sem filtro, senao a letra 'A'..'Z' */
+static int listSoDoJogo = 1; /* Opcao B (Guigo, 2026-12-05): 1 = so os do jogo
+ * carregado na lista; 0 = ver todos (o resto com aura de vitrine).
+ * X alterna (so com save carregado). Sem save, o filtro nao se
+ * aplica e a lista mostra tudo (a aura usa a visao Gen 7). */
 static int ajudaSel = 0;
 static int ajudaScroll = 0;
 static int tmSel = 0;
@@ -354,13 +358,28 @@ static void drawLinesFrom(const char* text, int from, int count, float x, float 
 /* ---------- lista de especies/formas (indice filtrado) ---------- */
 
 /* Reconstroi listIdx[] a partir da visao atual (especies/formas),
- * do tipo (competitivo/historia) e do filtro por letra. */
+ * do tipo (competitivo/historia) e do filtro por letra. Com
+ * listSoDoJogo (padrao, Opcao B) E save carregado, fora so as
+ * entradas do jogo carregado: o mesmo teste de listEntryVitrine()
+ * (bit da geracao em ESPECIES_FULL/FORMAS_FULL.jogos; forma sem
+ * build de clone nunca entra). Sem save nao ha jogo para filtrar:
+ * a lista mostra tudo, como antes. */
 static void rebuildListIndex(void) {
     int i, n = 0;
     int total = listFormas ? FORMAS_FULL_COUNT : ESPECIES_FULL_COUNT;
+    u8 bit = (u8)(1 << (jogo_atual_gen() - 1));
+    /* Opcao B, requisito 4: o filtro so vale com save carregado. */
+    int soDoJogo = listSoDoJogo && curBuf && curGame;
     for (i = 0; i < total; i++) {
         const char* nome = listFormas ? FORMAS_FULL[i].nome : ESPECIES_FULL[i].nome;
         if (listSearch && nome[0] != listSearch) continue;
+        if (soDoJogo) {
+            if (listFormas) {
+                if (!FORMAS_FULL[i].clonavel || !(FORMAS_FULL[i].jogos & bit)) continue;
+            } else {
+                if (!(ESPECIES_FULL[i].jogos & bit)) continue;
+            }
+        }
         listIdx[n++] = i;
     }
     listIdxCount = n;
@@ -433,6 +452,12 @@ static const BuildPokemon* effectiveBuild(void) {
     if (editDirty) return &editBuild;
     return curBuild();
 }
+
+/* Nome da regiao por geracao, para o cabecalho da lista (Opcao B):
+ * "Lista — Unova (649)" filtrada, "Lista — Todos (1025)" completa. */
+static const char* GEN_REGIAO[8] = {
+    "", "Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola"
+};
 
 /* Contagens do cabecalho da lista no jogo atual. */
 static void contarLista(int* total, int* clon, int* vitr) {
@@ -573,6 +598,29 @@ static void buildPickOptions(void) {
             pickOpts[n].vitrine = ((flags & bit) == 0) ? 1 : 0;
             pickOpts[n].slot = 0;
             n++;
+        }
+        /* Rotom-Wash (forma 2): Hydro Pump (id 56) e o golpe
+         * exclusivo da forma; o learnset acima e o da especie
+         * base e nao o inclui. Flags 120 = Gen 4-7, iguais as
+         * de FORM_LEARN em listas_full.c ({479,2,56,120}) — o
+         * gate build_legal_em_gen ja aceita o golpe, faltava
+         * so aparecer no seletor. */
+        if (b->species == 479 && b->form == 2 && n < 400) {
+            int j, dup = 0;
+            for (j = 0; j < 4; j++) {
+                if (j != pickField && b->moves[j] == 56) { dup = 1; break; }
+            }
+            if (!dup) {
+                for (j = 0; j < n; j++) {
+                    if (pickOpts[j].id == 56) { dup = 1; break; }
+                }
+            }
+            if (!dup) {
+                pickOpts[n].id = 56;
+                pickOpts[n].vitrine = ((120 & bit) == 0) ? 1 : 0;
+                pickOpts[n].slot = 0;
+                n++;
+            }
         }
     } else if (pickField == 4) {
         const EspecieFull* esp = &ESPECIES_FULL[b->species - 1];
@@ -1175,12 +1223,24 @@ static void drawTop(void) {
         page = (listIdxCount > 0) ? listSel / 10 : 0;
         pages = (listIdxCount + 9) / 10;
         if (pages < 1) pages = 1;
-        if (listFormas)
-            snprintf(buf, sizeof(buf), "%d formas — %d clonavels / %d vitrine — Pag %d/%d",
-                     total, clon, vitr, page + 1, pages);
+        /* Cabecalho da visao (Opcao B) + o botao do toggle, desenhado
+         * na propria tela da lista: "Lista — Unova (649) — Pag 1/65 —
+         * X: Ver todos" filtrada, "Lista — Todos (1025) — Pag 1/103 —
+         * X: So do jogo" completa. Sem save o filtro nao se aplica e
+         * a visao e sempre a completa. */
+        if (listSoDoJogo && curBuf && curGame) {
+            if (listFormas)
+                snprintf(buf, sizeof(buf), "Lista — %s (%d formas) — Pag %d/%d — X: Ver todos",
+                         GEN_REGIAO[jogo_atual_gen()], listIdxCount, page + 1, pages);
+            else
+                snprintf(buf, sizeof(buf), "Lista — %s (%d) — Pag %d/%d — X: Ver todos",
+                         GEN_REGIAO[jogo_atual_gen()], listIdxCount, page + 1, pages);
+        } else if (listFormas)
+            snprintf(buf, sizeof(buf), "Lista — Todos (%d formas) — Pag %d/%d — X: So do jogo",
+                     total, page + 1, pages);
         else
-            snprintf(buf, sizeof(buf), "%d especies — %d clonaveis / %d vitrine — Pag %d/%d",
-                     total, clon, vitr, page + 1, pages);
+            snprintf(buf, sizeof(buf), "Lista — Todos (%d) — Pag %d/%d — X: So do jogo",
+                     total, page + 1, pages);
         drawTextLine(8.0f, 32.0f, buf, COL_WHITE);
         start = page * 10; end = start + 10;
         if (end > listIdxCount) end = listIdxCount;
@@ -1197,8 +1257,12 @@ static void drawTop(void) {
                 drawTextLine(sx, y1, "[VITRINE]", COL_RED);
             }
         }
-        if (listIdxCount == 0)
-            drawTextLine(8.0f, 45.0f, "Nada com essa letra. X limpa o filtro.", COL_RED);
+        if (listIdxCount == 0) {
+            if (listSearch)
+                drawTextLine(8.0f, 45.0f, "Nada com essa letra. X limpa o filtro.", COL_RED);
+            else
+                drawTextLine(8.0f, 45.0f, "Nada clonavel neste jogo. X ve todos.", COL_RED);
+        }
         drawTextLine(8.0f, 178.0f, sep, COL_GRAY);
         if (letterMode) {
             snprintf(buf, sizeof(buf), "Escolha a letra: %c", pickLetter);
@@ -1498,7 +1562,7 @@ static void drawBottom(void) {
     case SCR_LIST:
         drawTextLine(8.0f, y, "Cima/Baixo: escolher (10 por pagina)", COL_WHITE); y += (float)BOT_STEP;
         drawTextLine(8.0f, y, "L/R: pular geracao   SELECT: especies/formas", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "Y: busca por letra   X: limpar filtro", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "Y: busca por letra   X: alternar lista / limpar filtro", COL_WHITE); y += (float)BOT_STEP;
         drawTextLine(8.0f, y, "A: detalhes   B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
         if (!curBuf || !curGame) {
             drawTextLine(8.0f, y, "Sem save: visao Gen 7. Carregue um save p/ clonar.", COL_YELLOW); y += (float)BOT_STEP;
@@ -1738,6 +1802,16 @@ int main(int argc, char** argv) {
                     rebuildListIndex();
                     listSel = 0;
                     setMsg("Filtro limpo.", COL_GREEN);
+                } else if (!curBuf || !curGame) {
+                    /* Sem save nao ha jogo para filtrar: a lista ja
+                     * mostra tudo; X so alterna com save carregado. */
+                    setMsg("Sem save: mostrando tudo. Carregue um save p/ filtrar.", COL_YELLOW);
+                } else {
+                    /* Opcao B: X alterna "so os do jogo" <-> "ver todos". */
+                    listSoDoJogo = listSoDoJogo ? 0 : 1;
+                    listSel = 0;
+                    rebuildListIndex();
+                    setMsg(listSoDoJogo ? "So os do jogo." : "Ver todos (vitrine com aura).", COL_CYAN);
                 }
                 cancelConfirm(); acted = 1;
             } else if (screen == SCR_PICK) {
