@@ -68,7 +68,7 @@ Arquitetura da V2:
 
 ```
 main.c (interface pt-BR, menus, confirmacoes, .bak, sprites)
-  ├─ sprite.c/.h + lodepng.c/.h (sprite do SD sob demanda)
+  ├─ sprite.c/.h + lodepng.c/.h (sprite embutido no romfs, com sobrescrita opcional no SD)
   └─ savefile.c (adaptador: API antiga -> shim; arquivo/.bak)
        └─ pksmcore_wrap.cpp/.h (shim C++ fino, extern "C")
             └─ core/ = PKSM-Core (Sav, PKX, crypto, checksums)
@@ -222,6 +222,29 @@ carregado e verifica contra esse mesmo cap.
 
 ## Controles
 
+Os controles seguem os do **PKSM** (botões e tela tátil), pesquisados no
+repositório `FlagBrew/PKSM` — ver o mapeamento completo em
+`docs/controles-pksm.md`. Regras do usuário que prevalecem sobre o PKSM:
+**X** = alternar a lista (só os do jogo ↔ ver todos, Opção B),
+**SELECT** = espécies/formas, **L/R** = pular geração, **START** = minimizar.
+
+### Tela tátil (igual ao PKSM)
+- A tela de baixo é a interativa (a de cima só mostra informação, como
+  no PKSM). O toque é **edge-triggered** (só vale no frame em que o dedo
+  encosta), igual ao `ClickButton` do PKSM.
+- **1º toque numa linha = seleciona; 2º toque na mesma linha = ação
+  principal** (o mesmo que apertar A). Botões desenhados na tela
+  (`[Clonar]`, `[Editar]`, `[Voltar]`, `[Ver todos]`, `[Busca]`,
+  `[Nv 100]`, `[Shiny]`, `[$ MAX]`, `[Restaurar]`, `[Atualizar]`,
+  `[Aplicar]`, `[Limpar]`, `[Cancelar]`) executam ao tocar.
+- O toque **complementa** os botões, nunca os substitui: tudo o que dá
+  para fazer com toque também dá com os botões. Não há arrastar para
+  rolar (o PKSM também não tem).
+- Diferença anotada: no PKSM as linhas das listas **não** são tocáveis
+  (só botões/slots); aqui elas são, porque o usuário pediu toque nas
+  linhas. Outras diferenças (X não é Clonar, sem ZL/ZR, sem teclado
+  swkbd, busca por letra A–Z): ver `docs/controles-pksm.md` §4–5.
+
 ### Menu principal
 - **D-pad**: escolher — **A**: abrir — **START**: sair
 - Opções: Meus Saves / Lista COMPETITIVO / Lista HISTÓRIA / Enciclopédia / Música: ligada/desligada (A muta/desmuta; a escolha fica salva)
@@ -253,6 +276,29 @@ carregado e verifica contra esse mesmo cap.
   TMs (TM01–TM100) e do tópico Sobre / Créditos (música de fundo e
   como mutar).
 - **D-pad**: rolar — **B**: voltar.
+
+### Comparado com o PKSM (resumo)
+Tabela completa, tela por tela e com fontes: `docs/controles-pksm.md` (§3).
+
+| Ação | Nosso botão/toque | Equivalente no PKSM |
+|---|---|---|
+| Confirmar / selecionar | A; 2º toque na linha | A = Select / confirmar (`InjectSelectorScreen.cpp`, `controls.json`) |
+| Voltar / cancelar | B; botão [Voltar] | B = Back (`controls.json`) |
+| Sair / minimizar | START | START = Exit (`controls.json`) |
+| Navegar nas listas | D-pad; tocar na linha | D-pad na lista Hid (`IHid.tcc`) — no PKSM as linhas não são tocáveis |
+| Pular geração | L/R | L/R = página (`InjectSelectorScreen.cpp`) — função diferente aqui |
+| Espécies/formas | SELECT | Não existe no PKSM |
+| Busca por letra | Y; botão [Busca] (modal A–Z tocável) | X = busca por teclado swkbd (`SearchableOverlay.hpp`) |
+| Alternar lista (Ver todos) | X; botão [Ver todos] | X = Clonar / dump no PKSM — função diferente aqui |
+| Editar build | X nos detalhes; botão [Editar] | A = EDIT no menu do viewer (`EditSelectorScreen.cpp`) |
+| Clonar | A 2x; botão [Clonar] | X = Clonar no Storage (`StorageScreen.cpp`) |
+| Nível 100 / Shiny / $ MAX | A / X / SELECT no time | Não existem no PKSM |
+| Restaurar .bak | Y no time | Não existe no PKSM |
+
+Diferenças decididas pelo usuário (X = Ver todos, SELECT = espécies/formas,
+L/R = geração, START = minimizar) e o que não foi replicado (overlay de
+ajuda por SELECT segurado, abas 3DS/VC, scanner QR, teclado swkbd, ZL/ZR):
+`docs/controles-pksm.md` §4–5.
 
 ## Todos os Pokémon + aura vermelha
 
@@ -408,46 +454,66 @@ de antes. Na tela de detalhes, as descrições de nature e item
 ficaram só na enciclopédia (não cabiam com o sprite); a descrição
 da habilidade e a da build continuam na tela.
 
-### De onde vêm os sprites
+### Sprites embutidos — zero configuração
 
-Os sprites **não vão embutidos no `.cia`/`.3dsx`**: ficam no cartão
-SD e o app carrega só o do Pokémon exibido, na hora (**no máximo
-1 textura viva por vez** — o cache guarda só o sprite atual), para
-o app continuar leve e funcionar no Old 3DS. O caminho é:
+Os sprites das **1.025 espécies vão EMBUTIDOS no `.cia`/`.3dsx`**,
+em `romfs:/sprites/%04d.png` — **não precisa copiar nada para o
+SD nem configurar nada**: instale o app e os sprites já aparecem.
+O pacote tem **1.025 PNGs 96x96** (de `0001.png` = Bulbasaur a
+`1025.png` = Pecharunt), **1.085.946 bytes (~1,1 MB)** no total,
+incluindo as espécies de **Gen 8 e Gen 9 (#808–#1025)** que o PKSM
+não tem. O app carrega só o sprite do Pokémon exibido, na hora
+(**no máximo 1 textura viva por vez** — o cache guarda só o
+sprite atual), para continuar leve e funcionar no Old 3DS — o
+pacote inteiro nunca é carregado na VRAM.
+
+**Impacto no tamanho:** o pacote de sprites soma ~1,1 MB ao
+artefato. O `.cia`/`.3dsx` passa de ~7,8 MB (com o MP3 de 3 MB da
+música do PKSM) para **~8,9 MB**. O `romfs/` total fica em
+~4,2 MB (sprites 1,1 MB + música 3,0 MB + tabelas Personal).
+
+### Sobrescrita opcional no SD
+
+Quer usar um sprite personalizado? Coloque o PNG em:
 
 ```
 sdmc:/3ds/PokemonSaveEditor/sprites/%04d.png
 ```
 
 Ex.: `0197.png` = Umbreon, `0025.png` = Pikachu. Formas usam o
-sprite da espécie base (ex.: Rotom-Wash mostra o Rotom).
+sprite da espécie base (ex.: Rotom-Wash mostra o Rotom). O app
+procura **primeiro no SD** e, se não achar o arquivo lá, usa o
+sprite embutido — o SD é só sobrescrita, nunca obrigação.
 
-Para baixar os sprites, rode na pasta do projeto:
+**Sem o sprite em nenhum dos dois lugares, o app funciona
+normal** — mostra um placeholder (bola + "?") no lugar do sprite,
+com todas as informações em texto. O app funciona 100% offline.
 
-```
-python3 tools/download_sprites.py            # --dex auto: só as 51 espécies curadas
-python3 tools/download_sprites.py --dex all  # todas as 1025 espécies
-python3 tools/download_sprites.py --dex 1-151
-python3 tools/download_sprites.py --dex 1,25,150 --source official
-python3 tools/download_sprites.py --check    # lista os que faltam
-```
-
-O pacote pronto `sprites-pokemon-save-editor.zip` (51 PNGs) cobre
-só as espécies curadas; para ver sprites de todas as 1025 espécies
-no editor, baixe com `--dex all`. Depois copie a pasta `sprites/`
-para o SD, em `sdmc:/3ds/PokemonSaveEditor/sprites/`.
-
-**Sem os arquivos no SD, o app funciona normal** — mostra um
-placeholder (bola + "?") no lugar do sprite, com todas as
-informações em texto. O app funciona 100% offline e sem sprites.
+### De onde vêm os sprites
 
 **Fonte:** os sprites são os sprites do jogo, redistribuídos pelo
 projeto **PokeAPI/sprites**
 (https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{dex}.png,
-96x96) — os mesmos que o PKSM mostra. A fonte alternativa
-`--source official` usa a arte oficial da Pokédex
-(https://assets.pokemon.com, 475x475, também funciona, mas a
-textura fica maior — prefira a PokeAPI).
+96x96) — os mesmos que o PKSM mostra, incluindo Gen 8/9. A fonte
+padrão do `tools/download_sprites.py` é a PokeAPI justamente por
+isso: os PNGs têm o mesmo tamanho exibido pelo app (96 px) e o
+pacote inteiro pesa só ~1,1 MB. A fonte alternativa `--source
+official` usa a arte oficial da Pokédex
+(https://assets.pokemon.com, 475x475) — cada arquivo é muito
+maior e o pacote passaria de dezenas de MB à toa, por isso ela
+**não** é usada no pacote embutido.
+
+Para baixar (ou baixar de novo) o pacote, rode na pasta do projeto:
+
+```
+python3 tools/download_sprites.py --dex all --dest romfs/sprites
+python3 tools/download_sprites.py --check --dex all --dest romfs/sprites  # lista os que faltam
+```
+
+O pacote pronto `sprites-pokemon-save-editor.zip` (51 PNGs) cobre
+só as espécies curadas das listas — ele era o pacote do SD quando
+os sprites ainda não eram embutidos; hoje só serve como referência
+ou para sobrescrita no SD.
 
 **E o PKSM, como faz?** O PKSM original **não** usa PNGs soltos:
 ele usa uma única folha de sprites tex3ds (`pkm_spritesheet.t3x`,
