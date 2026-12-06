@@ -64,6 +64,19 @@ jobs:
           cp core/personals/* romfs/personal/
           ls -l romfs/personal/
 
+      # Sprites embutidos (Guigo, 2026-12-06): os 1.025 PNGs nao vao
+      # soltos no repo (o upload web nao aguenta 1.025 arquivos) —
+      # vao num zip em tools/sprites.zip e sao extraidos aqui para
+      # romfs/sprites/ ANTES do make. Sem o zip, o app compila igual
+      # mas mostra o placeholder (o sprite.c le romfs:/sprites).
+      - name: Extrair sprites embutidos p/ romfs
+        run: |
+          set -e
+          test -f tools/sprites.zip
+          unzip -o tools/sprites.zip -d romfs/
+          test "$(ls romfs/sprites | wc -l)" -eq 1025
+          ls romfs/sprites | head -3
+
       - name: Build 3DSX e SMDH
         run: make
 
