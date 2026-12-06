@@ -1,0 +1,8205 @@
+{
+  "fonte": "pokeapi",
+  "sprites": {
+    "5": {
+      "arquivo": "0005.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "4": {
+      "arquivo": "0004.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "8": {
+      "arquivo": "0008.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "3": {
+      "arquivo": "0003.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "6": {
+      "arquivo": "0006.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1": {
+      "arquivo": "0001.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "7": {
+      "arquivo": "0007.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "2": {
+      "arquivo": "0002.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "9": {
+      "arquivo": "0009.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "10": {
+      "arquivo": "0010.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "11": {
+      "arquivo": "0011.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "13": {
+      "arquivo": "0013.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "14": {
+      "arquivo": "0014.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "16": {
+      "arquivo": "0016.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "17": {
+      "arquivo": "0017.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "12": {
+      "arquivo": "0012.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "15": {
+      "arquivo": "0015.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "19": {
+      "arquivo": "0019.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "21": {
+      "arquivo": "0021.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "20": {
+      "arquivo": "0020.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "22": {
+      "arquivo": "0022.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "18": {
+      "arquivo": "0018.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "24": {
+      "arquivo": "0024.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "27": {
+      "arquivo": "0027.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "26": {
+      "arquivo": "0026.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "30": {
+      "arquivo": "0030.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "25": {
+      "arquivo": "0025.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "29": {
+      "arquivo": "0029.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "31": {
+      "arquivo": "0031.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "23": {
+      "arquivo": "0023.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "28": {
+      "arquivo": "0028.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "32": {
+      "arquivo": "0032.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "34": {
+      "arquivo": "0034.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "35": {
+      "arquivo": "0035.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "39": {
+      "arquivo": "0039.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "36": {
+      "arquivo": "0036.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "33": {
+      "arquivo": "0033.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "37": {
+      "arquivo": "0037.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "38": {
+      "arquivo": "0038.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "40": {
+      "arquivo": "0040.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "41": {
+      "arquivo": "0041.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "42": {
+      "arquivo": "0042.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "43": {
+      "arquivo": "0043.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "45": {
+      "arquivo": "0045.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "47": {
+      "arquivo": "0047.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "46": {
+      "arquivo": "0046.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "44": {
+      "arquivo": "0044.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "51": {
+      "arquivo": "0051.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "49": {
+      "arquivo": "0049.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "50": {
+      "arquivo": "0050.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "48": {
+      "arquivo": "0048.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "52": {
+      "arquivo": "0052.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "53": {
+      "arquivo": "0053.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "54": {
+      "arquivo": "0054.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "57": {
+      "arquivo": "0057.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "55": {
+      "arquivo": "0055.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "58": {
+      "arquivo": "0058.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "59": {
+      "arquivo": "0059.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "56": {
+      "arquivo": "0056.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "61": {
+      "arquivo": "0061.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "60": {
+      "arquivo": "0060.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "63": {
+      "arquivo": "0063.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "65": {
+      "arquivo": "0065.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "62": {
+      "arquivo": "0062.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "67": {
+      "arquivo": "0067.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "66": {
+      "arquivo": "0066.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "64": {
+      "arquivo": "0064.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "69": {
+      "arquivo": "0069.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "68": {
+      "arquivo": "0068.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "70": {
+      "arquivo": "0070.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "71": {
+      "arquivo": "0071.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "72": {
+      "arquivo": "0072.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "75": {
+      "arquivo": "0075.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "74": {
+      "arquivo": "0074.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "76": {
+      "arquivo": "0076.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "73": {
+      "arquivo": "0073.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "77": {
+      "arquivo": "0077.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "78": {
+      "arquivo": "0078.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "82": {
+      "arquivo": "0082.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "80": {
+      "arquivo": "0080.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "81": {
+      "arquivo": "0081.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "79": {
+      "arquivo": "0079.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "83": {
+      "arquivo": "0083.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "84": {
+      "arquivo": "0084.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "86": {
+      "arquivo": "0086.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "85": {
+      "arquivo": "0085.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "87": {
+      "arquivo": "0087.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "89": {
+      "arquivo": "0089.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "88": {
+      "arquivo": "0088.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "91": {
+      "arquivo": "0091.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "92": {
+      "arquivo": "0092.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "90": {
+      "arquivo": "0090.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "93": {
+      "arquivo": "0093.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "94": {
+      "arquivo": "0094.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "95": {
+      "arquivo": "0095.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "97": {
+      "arquivo": "0097.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "96": {
+      "arquivo": "0096.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "99": {
+      "arquivo": "0099.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "100": {
+      "arquivo": "0100.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "98": {
+      "arquivo": "0098.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "101": {
+      "arquivo": "0101.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "102": {
+      "arquivo": "0102.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "104": {
+      "arquivo": "0104.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "107": {
+      "arquivo": "0107.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "105": {
+      "arquivo": "0105.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "109": {
+      "arquivo": "0109.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "103": {
+      "arquivo": "0103.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "108": {
+      "arquivo": "0108.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "112": {
+      "arquivo": "0112.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "110": {
+      "arquivo": "0110.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "106": {
+      "arquivo": "0106.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "113": {
+      "arquivo": "0113.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "114": {
+      "arquivo": "0114.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "115": {
+      "arquivo": "0115.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "111": {
+      "arquivo": "0111.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "116": {
+      "arquivo": "0116.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "117": {
+      "arquivo": "0117.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "119": {
+      "arquivo": "0119.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "118": {
+      "arquivo": "0118.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "120": {
+      "arquivo": "0120.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "122": {
+      "arquivo": "0122.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "121": {
+      "arquivo": "0121.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "123": {
+      "arquivo": "0123.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "124": {
+      "arquivo": "0124.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "128": {
+      "arquivo": "0128.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "129": {
+      "arquivo": "0129.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "126": {
+      "arquivo": "0126.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "131": {
+      "arquivo": "0131.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "127": {
+      "arquivo": "0127.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "130": {
+      "arquivo": "0130.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "125": {
+      "arquivo": "0125.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "132": {
+      "arquivo": "0132.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "133": {
+      "arquivo": "0133.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "134": {
+      "arquivo": "0134.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "137": {
+      "arquivo": "0137.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "135": {
+      "arquivo": "0135.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "136": {
+      "arquivo": "0136.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "138": {
+      "arquivo": "0138.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "139": {
+      "arquivo": "0139.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "140": {
+      "arquivo": "0140.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "141": {
+      "arquivo": "0141.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "142": {
+      "arquivo": "0142.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "143": {
+      "arquivo": "0143.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "144": {
+      "arquivo": "0144.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "147": {
+      "arquivo": "0147.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "145": {
+      "arquivo": "0145.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "146": {
+      "arquivo": "0146.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "149": {
+      "arquivo": "0149.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "150": {
+      "arquivo": "0150.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "151": {
+      "arquivo": "0151.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "152": {
+      "arquivo": "0152.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "154": {
+      "arquivo": "0154.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "153": {
+      "arquivo": "0153.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "157": {
+      "arquivo": "0157.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "156": {
+      "arquivo": "0156.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "158": {
+      "arquivo": "0158.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "155": {
+      "arquivo": "0155.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "160": {
+      "arquivo": "0160.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "161": {
+      "arquivo": "0161.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "148": {
+      "arquivo": "0148.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "159": {
+      "arquivo": "0159.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "164": {
+      "arquivo": "0164.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "162": {
+      "arquivo": "0162.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "165": {
+      "arquivo": "0165.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "163": {
+      "arquivo": "0163.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "167": {
+      "arquivo": "0167.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "168": {
+      "arquivo": "0168.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "169": {
+      "arquivo": "0169.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "166": {
+      "arquivo": "0166.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "170": {
+      "arquivo": "0170.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "173": {
+      "arquivo": "0173.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "174": {
+      "arquivo": "0174.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "172": {
+      "arquivo": "0172.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "175": {
+      "arquivo": "0175.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "176": {
+      "arquivo": "0176.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "171": {
+      "arquivo": "0171.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "180": {
+      "arquivo": "0180.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "178": {
+      "arquivo": "0178.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "181": {
+      "arquivo": "0181.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "179": {
+      "arquivo": "0179.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "183": {
+      "arquivo": "0183.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "177": {
+      "arquivo": "0177.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "182": {
+      "arquivo": "0182.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "184": {
+      "arquivo": "0184.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "185": {
+      "arquivo": "0185.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "186": {
+      "arquivo": "0186.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "188": {
+      "arquivo": "0188.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "187": {
+      "arquivo": "0187.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "190": {
+      "arquivo": "0190.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "191": {
+      "arquivo": "0191.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "189": {
+      "arquivo": "0189.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "192": {
+      "arquivo": "0192.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "193": {
+      "arquivo": "0193.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "197": {
+      "arquivo": "0197.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "194": {
+      "arquivo": "0194.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "196": {
+      "arquivo": "0196.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "195": {
+      "arquivo": "0195.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "198": {
+      "arquivo": "0198.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "199": {
+      "arquivo": "0199.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "200": {
+      "arquivo": "0200.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "201": {
+      "arquivo": "0201.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "203": {
+      "arquivo": "0203.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "202": {
+      "arquivo": "0202.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "204": {
+      "arquivo": "0204.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "208": {
+      "arquivo": "0208.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "207": {
+      "arquivo": "0207.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "205": {
+      "arquivo": "0205.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "210": {
+      "arquivo": "0210.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "206": {
+      "arquivo": "0206.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "211": {
+      "arquivo": "0211.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "209": {
+      "arquivo": "0209.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "213": {
+      "arquivo": "0213.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "212": {
+      "arquivo": "0212.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "216": {
+      "arquivo": "0216.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "214": {
+      "arquivo": "0214.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "217": {
+      "arquivo": "0217.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "215": {
+      "arquivo": "0215.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "218": {
+      "arquivo": "0218.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "220": {
+      "arquivo": "0220.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "219": {
+      "arquivo": "0219.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "222": {
+      "arquivo": "0222.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "223": {
+      "arquivo": "0223.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "225": {
+      "arquivo": "0225.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "224": {
+      "arquivo": "0224.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "227": {
+      "arquivo": "0227.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "226": {
+      "arquivo": "0226.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "228": {
+      "arquivo": "0228.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "221": {
+      "arquivo": "0221.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "230": {
+      "arquivo": "0230.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "229": {
+      "arquivo": "0229.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "231": {
+      "arquivo": "0231.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "234": {
+      "arquivo": "0234.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "233": {
+      "arquivo": "0233.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "235": {
+      "arquivo": "0235.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "236": {
+      "arquivo": "0236.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "237": {
+      "arquivo": "0237.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "238": {
+      "arquivo": "0238.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "241": {
+      "arquivo": "0241.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "232": {
+      "arquivo": "0232.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "239": {
+      "arquivo": "0239.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "240": {
+      "arquivo": "0240.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "243": {
+      "arquivo": "0243.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "242": {
+      "arquivo": "0242.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "245": {
+      "arquivo": "0245.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "244": {
+      "arquivo": "0244.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "246": {
+      "arquivo": "0246.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "247": {
+      "arquivo": "0247.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "248": {
+      "arquivo": "0248.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "249": {
+      "arquivo": "0249.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "250": {
+      "arquivo": "0250.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "251": {
+      "arquivo": "0251.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "252": {
+      "arquivo": "0252.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "253": {
+      "arquivo": "0253.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "255": {
+      "arquivo": "0255.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "254": {
+      "arquivo": "0254.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "256": {
+      "arquivo": "0256.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "257": {
+      "arquivo": "0257.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "258": {
+      "arquivo": "0258.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "259": {
+      "arquivo": "0259.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "260": {
+      "arquivo": "0260.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "261": {
+      "arquivo": "0261.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "264": {
+      "arquivo": "0264.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "265": {
+      "arquivo": "0265.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "263": {
+      "arquivo": "0263.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "262": {
+      "arquivo": "0262.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "268": {
+      "arquivo": "0268.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "267": {
+      "arquivo": "0267.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "266": {
+      "arquivo": "0266.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "269": {
+      "arquivo": "0269.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "270": {
+      "arquivo": "0270.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "272": {
+      "arquivo": "0272.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "271": {
+      "arquivo": "0271.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "274": {
+      "arquivo": "0274.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "276": {
+      "arquivo": "0276.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "275": {
+      "arquivo": "0275.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "273": {
+      "arquivo": "0273.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "279": {
+      "arquivo": "0279.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "280": {
+      "arquivo": "0280.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "278": {
+      "arquivo": "0278.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "281": {
+      "arquivo": "0281.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "284": {
+      "arquivo": "0284.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "282": {
+      "arquivo": "0282.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "283": {
+      "arquivo": "0283.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "285": {
+      "arquivo": "0285.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "277": {
+      "arquivo": "0277.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "287": {
+      "arquivo": "0287.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "288": {
+      "arquivo": "0288.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "286": {
+      "arquivo": "0286.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "289": {
+      "arquivo": "0289.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "293": {
+      "arquivo": "0293.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "290": {
+      "arquivo": "0290.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "291": {
+      "arquivo": "0291.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "292": {
+      "arquivo": "0292.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "294": {
+      "arquivo": "0294.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "295": {
+      "arquivo": "0295.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "296": {
+      "arquivo": "0296.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "299": {
+      "arquivo": "0299.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "298": {
+      "arquivo": "0298.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "300": {
+      "arquivo": "0300.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "297": {
+      "arquivo": "0297.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "302": {
+      "arquivo": "0302.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "301": {
+      "arquivo": "0301.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "304": {
+      "arquivo": "0304.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "303": {
+      "arquivo": "0303.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "306": {
+      "arquivo": "0306.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "305": {
+      "arquivo": "0305.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "307": {
+      "arquivo": "0307.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "308": {
+      "arquivo": "0308.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "310": {
+      "arquivo": "0310.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "309": {
+      "arquivo": "0309.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "311": {
+      "arquivo": "0311.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "312": {
+      "arquivo": "0312.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "313": {
+      "arquivo": "0313.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "314": {
+      "arquivo": "0314.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "316": {
+      "arquivo": "0316.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "317": {
+      "arquivo": "0317.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "319": {
+      "arquivo": "0319.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "315": {
+      "arquivo": "0315.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "320": {
+      "arquivo": "0320.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "318": {
+      "arquivo": "0318.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "322": {
+      "arquivo": "0322.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "321": {
+      "arquivo": "0321.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "325": {
+      "arquivo": "0325.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "323": {
+      "arquivo": "0323.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "327": {
+      "arquivo": "0327.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "324": {
+      "arquivo": "0324.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "326": {
+      "arquivo": "0326.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "328": {
+      "arquivo": "0328.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "330": {
+      "arquivo": "0330.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "329": {
+      "arquivo": "0329.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "332": {
+      "arquivo": "0332.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "333": {
+      "arquivo": "0333.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "331": {
+      "arquivo": "0331.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "337": {
+      "arquivo": "0337.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "335": {
+      "arquivo": "0335.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "334": {
+      "arquivo": "0334.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "336": {
+      "arquivo": "0336.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "339": {
+      "arquivo": "0339.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "338": {
+      "arquivo": "0338.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "341": {
+      "arquivo": "0341.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "340": {
+      "arquivo": "0340.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "345": {
+      "arquivo": "0345.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "342": {
+      "arquivo": "0342.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "344": {
+      "arquivo": "0344.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "343": {
+      "arquivo": "0343.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "346": {
+      "arquivo": "0346.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "347": {
+      "arquivo": "0347.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "350": {
+      "arquivo": "0350.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "348": {
+      "arquivo": "0348.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "352": {
+      "arquivo": "0352.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "351": {
+      "arquivo": "0351.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "353": {
+      "arquivo": "0353.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "354": {
+      "arquivo": "0354.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "355": {
+      "arquivo": "0355.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "349": {
+      "arquivo": "0349.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "356": {
+      "arquivo": "0356.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "359": {
+      "arquivo": "0359.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "357": {
+      "arquivo": "0357.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "358": {
+      "arquivo": "0358.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "361": {
+      "arquivo": "0361.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "360": {
+      "arquivo": "0360.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "363": {
+      "arquivo": "0363.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "362": {
+      "arquivo": "0362.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "364": {
+      "arquivo": "0364.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "365": {
+      "arquivo": "0365.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "368": {
+      "arquivo": "0368.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "369": {
+      "arquivo": "0369.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "371": {
+      "arquivo": "0371.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "373": {
+      "arquivo": "0373.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "370": {
+      "arquivo": "0370.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "367": {
+      "arquivo": "0367.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "372": {
+      "arquivo": "0372.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "374": {
+      "arquivo": "0374.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "366": {
+      "arquivo": "0366.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "375": {
+      "arquivo": "0375.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "376": {
+      "arquivo": "0376.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "379": {
+      "arquivo": "0379.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "377": {
+      "arquivo": "0377.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "382": {
+      "arquivo": "0382.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "378": {
+      "arquivo": "0378.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "381": {
+      "arquivo": "0381.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "380": {
+      "arquivo": "0380.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "384": {
+      "arquivo": "0384.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "385": {
+      "arquivo": "0385.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "386": {
+      "arquivo": "0386.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "383": {
+      "arquivo": "0383.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "389": {
+      "arquivo": "0389.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "387": {
+      "arquivo": "0387.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "388": {
+      "arquivo": "0388.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "391": {
+      "arquivo": "0391.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "394": {
+      "arquivo": "0394.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "392": {
+      "arquivo": "0392.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "390": {
+      "arquivo": "0390.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "393": {
+      "arquivo": "0393.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "397": {
+      "arquivo": "0397.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "395": {
+      "arquivo": "0395.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "396": {
+      "arquivo": "0396.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "398": {
+      "arquivo": "0398.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "402": {
+      "arquivo": "0402.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "400": {
+      "arquivo": "0400.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "401": {
+      "arquivo": "0401.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "403": {
+      "arquivo": "0403.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "404": {
+      "arquivo": "0404.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "405": {
+      "arquivo": "0405.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "406": {
+      "arquivo": "0406.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "408": {
+      "arquivo": "0408.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "407": {
+      "arquivo": "0407.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "409": {
+      "arquivo": "0409.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "410": {
+      "arquivo": "0410.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "399": {
+      "arquivo": "0399.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "412": {
+      "arquivo": "0412.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "414": {
+      "arquivo": "0414.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "415": {
+      "arquivo": "0415.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "413": {
+      "arquivo": "0413.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "416": {
+      "arquivo": "0416.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "417": {
+      "arquivo": "0417.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "418": {
+      "arquivo": "0418.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "411": {
+      "arquivo": "0411.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "420": {
+      "arquivo": "0420.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "422": {
+      "arquivo": "0422.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "423": {
+      "arquivo": "0423.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "421": {
+      "arquivo": "0421.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "419": {
+      "arquivo": "0419.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "425": {
+      "arquivo": "0425.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "424": {
+      "arquivo": "0424.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "426": {
+      "arquivo": "0426.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "428": {
+      "arquivo": "0428.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "429": {
+      "arquivo": "0429.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "431": {
+      "arquivo": "0431.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "432": {
+      "arquivo": "0432.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "430": {
+      "arquivo": "0430.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "433": {
+      "arquivo": "0433.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "427": {
+      "arquivo": "0427.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "434": {
+      "arquivo": "0434.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "435": {
+      "arquivo": "0435.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "436": {
+      "arquivo": "0436.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "441": {
+      "arquivo": "0441.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "439": {
+      "arquivo": "0439.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "440": {
+      "arquivo": "0440.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "437": {
+      "arquivo": "0437.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "438": {
+      "arquivo": "0438.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "443": {
+      "arquivo": "0443.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "447": {
+      "arquivo": "0447.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "444": {
+      "arquivo": "0444.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "446": {
+      "arquivo": "0446.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "449": {
+      "arquivo": "0449.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "448": {
+      "arquivo": "0448.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "442": {
+      "arquivo": "0442.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "445": {
+      "arquivo": "0445.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "450": {
+      "arquivo": "0450.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "452": {
+      "arquivo": "0452.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "453": {
+      "arquivo": "0453.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "456": {
+      "arquivo": "0456.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "454": {
+      "arquivo": "0454.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "451": {
+      "arquivo": "0451.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "455": {
+      "arquivo": "0455.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "457": {
+      "arquivo": "0457.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "458": {
+      "arquivo": "0458.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "459": {
+      "arquivo": "0459.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "462": {
+      "arquivo": "0462.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "460": {
+      "arquivo": "0460.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "464": {
+      "arquivo": "0464.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "461": {
+      "arquivo": "0461.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "467": {
+      "arquivo": "0467.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "463": {
+      "arquivo": "0463.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "468": {
+      "arquivo": "0468.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "466": {
+      "arquivo": "0466.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "465": {
+      "arquivo": "0465.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "469": {
+      "arquivo": "0469.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "472": {
+      "arquivo": "0472.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "474": {
+      "arquivo": "0474.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "471": {
+      "arquivo": "0471.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "473": {
+      "arquivo": "0473.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "470": {
+      "arquivo": "0470.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "475": {
+      "arquivo": "0475.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "476": {
+      "arquivo": "0476.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "477": {
+      "arquivo": "0477.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "478": {
+      "arquivo": "0478.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "479": {
+      "arquivo": "0479.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "482": {
+      "arquivo": "0482.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "483": {
+      "arquivo": "0483.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "481": {
+      "arquivo": "0481.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "484": {
+      "arquivo": "0484.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "485": {
+      "arquivo": "0485.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "480": {
+      "arquivo": "0480.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "487": {
+      "arquivo": "0487.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "486": {
+      "arquivo": "0486.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "491": {
+      "arquivo": "0491.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "490": {
+      "arquivo": "0490.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "488": {
+      "arquivo": "0488.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "489": {
+      "arquivo": "0489.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "493": {
+      "arquivo": "0493.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "492": {
+      "arquivo": "0492.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "494": {
+      "arquivo": "0494.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "495": {
+      "arquivo": "0495.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "496": {
+      "arquivo": "0496.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "497": {
+      "arquivo": "0497.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "498": {
+      "arquivo": "0498.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "499": {
+      "arquivo": "0499.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "500": {
+      "arquivo": "0500.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "501": {
+      "arquivo": "0501.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "502": {
+      "arquivo": "0502.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "503": {
+      "arquivo": "0503.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "504": {
+      "arquivo": "0504.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "505": {
+      "arquivo": "0505.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "506": {
+      "arquivo": "0506.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "508": {
+      "arquivo": "0508.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "507": {
+      "arquivo": "0507.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "509": {
+      "arquivo": "0509.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "512": {
+      "arquivo": "0512.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "510": {
+      "arquivo": "0510.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "511": {
+      "arquivo": "0511.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "515": {
+      "arquivo": "0515.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "513": {
+      "arquivo": "0513.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "514": {
+      "arquivo": "0514.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "516": {
+      "arquivo": "0516.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "518": {
+      "arquivo": "0518.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "519": {
+      "arquivo": "0519.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "520": {
+      "arquivo": "0520.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "517": {
+      "arquivo": "0517.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "522": {
+      "arquivo": "0522.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "524": {
+      "arquivo": "0524.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "525": {
+      "arquivo": "0525.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "521": {
+      "arquivo": "0521.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "523": {
+      "arquivo": "0523.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "527": {
+      "arquivo": "0527.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "526": {
+      "arquivo": "0526.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "528": {
+      "arquivo": "0528.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "529": {
+      "arquivo": "0529.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "530": {
+      "arquivo": "0530.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "531": {
+      "arquivo": "0531.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "533": {
+      "arquivo": "0533.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "536": {
+      "arquivo": "0536.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "537": {
+      "arquivo": "0537.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "538": {
+      "arquivo": "0538.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "535": {
+      "arquivo": "0535.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "534": {
+      "arquivo": "0534.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "539": {
+      "arquivo": "0539.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "541": {
+      "arquivo": "0541.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "542": {
+      "arquivo": "0542.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "544": {
+      "arquivo": "0544.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "546": {
+      "arquivo": "0546.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "543": {
+      "arquivo": "0543.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "540": {
+      "arquivo": "0540.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "547": {
+      "arquivo": "0547.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "545": {
+      "arquivo": "0545.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "550": {
+      "arquivo": "0550.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "549": {
+      "arquivo": "0549.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "551": {
+      "arquivo": "0551.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "552": {
+      "arquivo": "0552.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "548": {
+      "arquivo": "0548.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "554": {
+      "arquivo": "0554.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "555": {
+      "arquivo": "0555.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "553": {
+      "arquivo": "0553.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "556": {
+      "arquivo": "0556.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "557": {
+      "arquivo": "0557.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "559": {
+      "arquivo": "0559.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "560": {
+      "arquivo": "0560.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "558": {
+      "arquivo": "0558.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "561": {
+      "arquivo": "0561.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "532": {
+      "arquivo": "0532.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "562": {
+      "arquivo": "0562.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "563": {
+      "arquivo": "0563.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "565": {
+      "arquivo": "0565.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "567": {
+      "arquivo": "0567.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "564": {
+      "arquivo": "0564.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "568": {
+      "arquivo": "0568.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "566": {
+      "arquivo": "0566.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "569": {
+      "arquivo": "0569.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "571": {
+      "arquivo": "0571.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "572": {
+      "arquivo": "0572.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "570": {
+      "arquivo": "0570.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "573": {
+      "arquivo": "0573.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "574": {
+      "arquivo": "0574.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "575": {
+      "arquivo": "0575.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "577": {
+      "arquivo": "0577.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "578": {
+      "arquivo": "0578.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "580": {
+      "arquivo": "0580.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "579": {
+      "arquivo": "0579.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "576": {
+      "arquivo": "0576.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "584": {
+      "arquivo": "0584.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "585": {
+      "arquivo": "0585.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "586": {
+      "arquivo": "0586.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "583": {
+      "arquivo": "0583.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "582": {
+      "arquivo": "0582.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "581": {
+      "arquivo": "0581.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "587": {
+      "arquivo": "0587.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "588": {
+      "arquivo": "0588.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "589": {
+      "arquivo": "0589.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "592": {
+      "arquivo": "0592.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "593": {
+      "arquivo": "0593.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "595": {
+      "arquivo": "0595.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "594": {
+      "arquivo": "0594.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "590": {
+      "arquivo": "0590.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "596": {
+      "arquivo": "0596.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "591": {
+      "arquivo": "0591.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "597": {
+      "arquivo": "0597.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "599": {
+      "arquivo": "0599.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "602": {
+      "arquivo": "0602.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "601": {
+      "arquivo": "0601.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "600": {
+      "arquivo": "0600.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "603": {
+      "arquivo": "0603.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "604": {
+      "arquivo": "0604.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "607": {
+      "arquivo": "0607.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "609": {
+      "arquivo": "0609.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "605": {
+      "arquivo": "0605.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "598": {
+      "arquivo": "0598.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "606": {
+      "arquivo": "0606.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "608": {
+      "arquivo": "0608.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "610": {
+      "arquivo": "0610.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "611": {
+      "arquivo": "0611.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "614": {
+      "arquivo": "0614.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "615": {
+      "arquivo": "0615.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "616": {
+      "arquivo": "0616.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "613": {
+      "arquivo": "0613.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "617": {
+      "arquivo": "0617.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "612": {
+      "arquivo": "0612.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "619": {
+      "arquivo": "0619.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "618": {
+      "arquivo": "0618.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "624": {
+      "arquivo": "0624.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "620": {
+      "arquivo": "0620.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "623": {
+      "arquivo": "0623.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "621": {
+      "arquivo": "0621.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "625": {
+      "arquivo": "0625.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "626": {
+      "arquivo": "0626.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "628": {
+      "arquivo": "0628.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "630": {
+      "arquivo": "0630.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "627": {
+      "arquivo": "0627.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "631": {
+      "arquivo": "0631.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "629": {
+      "arquivo": "0629.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "622": {
+      "arquivo": "0622.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "633": {
+      "arquivo": "0633.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "634": {
+      "arquivo": "0634.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "632": {
+      "arquivo": "0632.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "635": {
+      "arquivo": "0635.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "640": {
+      "arquivo": "0640.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "639": {
+      "arquivo": "0639.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "638": {
+      "arquivo": "0638.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "637": {
+      "arquivo": "0637.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "636": {
+      "arquivo": "0636.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "642": {
+      "arquivo": "0642.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "641": {
+      "arquivo": "0641.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "643": {
+      "arquivo": "0643.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "645": {
+      "arquivo": "0645.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "644": {
+      "arquivo": "0644.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "647": {
+      "arquivo": "0647.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "648": {
+      "arquivo": "0648.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "646": {
+      "arquivo": "0646.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "650": {
+      "arquivo": "0650.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "653": {
+      "arquivo": "0653.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "651": {
+      "arquivo": "0651.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "649": {
+      "arquivo": "0649.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "652": {
+      "arquivo": "0652.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "654": {
+      "arquivo": "0654.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "656": {
+      "arquivo": "0656.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "655": {
+      "arquivo": "0655.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "658": {
+      "arquivo": "0658.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "657": {
+      "arquivo": "0657.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "659": {
+      "arquivo": "0659.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "661": {
+      "arquivo": "0661.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "660": {
+      "arquivo": "0660.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "665": {
+      "arquivo": "0665.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "664": {
+      "arquivo": "0664.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "666": {
+      "arquivo": "0666.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "662": {
+      "arquivo": "0662.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "663": {
+      "arquivo": "0663.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "667": {
+      "arquivo": "0667.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "668": {
+      "arquivo": "0668.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "669": {
+      "arquivo": "0669.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "670": {
+      "arquivo": "0670.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "672": {
+      "arquivo": "0672.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "671": {
+      "arquivo": "0671.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "674": {
+      "arquivo": "0674.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "673": {
+      "arquivo": "0673.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "675": {
+      "arquivo": "0675.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "676": {
+      "arquivo": "0676.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "677": {
+      "arquivo": "0677.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "678": {
+      "arquivo": "0678.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "680": {
+      "arquivo": "0680.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "679": {
+      "arquivo": "0679.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "681": {
+      "arquivo": "0681.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "683": {
+      "arquivo": "0683.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "684": {
+      "arquivo": "0684.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "682": {
+      "arquivo": "0682.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "685": {
+      "arquivo": "0685.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "686": {
+      "arquivo": "0686.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "688": {
+      "arquivo": "0688.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "687": {
+      "arquivo": "0687.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "689": {
+      "arquivo": "0689.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "690": {
+      "arquivo": "0690.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "693": {
+      "arquivo": "0693.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "694": {
+      "arquivo": "0694.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "695": {
+      "arquivo": "0695.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "692": {
+      "arquivo": "0692.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "691": {
+      "arquivo": "0691.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "696": {
+      "arquivo": "0696.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "698": {
+      "arquivo": "0698.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "697": {
+      "arquivo": "0697.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "700": {
+      "arquivo": "0700.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "701": {
+      "arquivo": "0701.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "699": {
+      "arquivo": "0699.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "704": {
+      "arquivo": "0704.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "703": {
+      "arquivo": "0703.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "706": {
+      "arquivo": "0706.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "705": {
+      "arquivo": "0705.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "707": {
+      "arquivo": "0707.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "702": {
+      "arquivo": "0702.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "712": {
+      "arquivo": "0712.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "711": {
+      "arquivo": "0711.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "709": {
+      "arquivo": "0709.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "710": {
+      "arquivo": "0710.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "715": {
+      "arquivo": "0715.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "714": {
+      "arquivo": "0714.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "716": {
+      "arquivo": "0716.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "717": {
+      "arquivo": "0717.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "719": {
+      "arquivo": "0719.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "708": {
+      "arquivo": "0708.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "713": {
+      "arquivo": "0713.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "718": {
+      "arquivo": "0718.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "722": {
+      "arquivo": "0722.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "720": {
+      "arquivo": "0720.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "721": {
+      "arquivo": "0721.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "723": {
+      "arquivo": "0723.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "724": {
+      "arquivo": "0724.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "726": {
+      "arquivo": "0726.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "725": {
+      "arquivo": "0725.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "729": {
+      "arquivo": "0729.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "728": {
+      "arquivo": "0728.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "727": {
+      "arquivo": "0727.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "730": {
+      "arquivo": "0730.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "732": {
+      "arquivo": "0732.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "731": {
+      "arquivo": "0731.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "733": {
+      "arquivo": "0733.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "735": {
+      "arquivo": "0735.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "738": {
+      "arquivo": "0738.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "737": {
+      "arquivo": "0737.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "736": {
+      "arquivo": "0736.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "734": {
+      "arquivo": "0734.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "740": {
+      "arquivo": "0740.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "741": {
+      "arquivo": "0741.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "739": {
+      "arquivo": "0739.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "743": {
+      "arquivo": "0743.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "746": {
+      "arquivo": "0746.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "744": {
+      "arquivo": "0744.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "745": {
+      "arquivo": "0745.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "747": {
+      "arquivo": "0747.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "750": {
+      "arquivo": "0750.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "742": {
+      "arquivo": "0742.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "751": {
+      "arquivo": "0751.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "753": {
+      "arquivo": "0753.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "749": {
+      "arquivo": "0749.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "752": {
+      "arquivo": "0752.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "748": {
+      "arquivo": "0748.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "754": {
+      "arquivo": "0754.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "756": {
+      "arquivo": "0756.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "760": {
+      "arquivo": "0760.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "761": {
+      "arquivo": "0761.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "758": {
+      "arquivo": "0758.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "757": {
+      "arquivo": "0757.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "762": {
+      "arquivo": "0762.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "759": {
+      "arquivo": "0759.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "764": {
+      "arquivo": "0764.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "765": {
+      "arquivo": "0765.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "763": {
+      "arquivo": "0763.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "767": {
+      "arquivo": "0767.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "769": {
+      "arquivo": "0769.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "768": {
+      "arquivo": "0768.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "766": {
+      "arquivo": "0766.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "771": {
+      "arquivo": "0771.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "770": {
+      "arquivo": "0770.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "755": {
+      "arquivo": "0755.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "772": {
+      "arquivo": "0772.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "773": {
+      "arquivo": "0773.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "774": {
+      "arquivo": "0774.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "775": {
+      "arquivo": "0775.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "776": {
+      "arquivo": "0776.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "779": {
+      "arquivo": "0779.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "778": {
+      "arquivo": "0778.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "777": {
+      "arquivo": "0777.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "781": {
+      "arquivo": "0781.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "782": {
+      "arquivo": "0782.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "780": {
+      "arquivo": "0780.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "784": {
+      "arquivo": "0784.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "783": {
+      "arquivo": "0783.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "787": {
+      "arquivo": "0787.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "785": {
+      "arquivo": "0785.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "786": {
+      "arquivo": "0786.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "788": {
+      "arquivo": "0788.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "789": {
+      "arquivo": "0789.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "790": {
+      "arquivo": "0790.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "791": {
+      "arquivo": "0791.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "792": {
+      "arquivo": "0792.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "793": {
+      "arquivo": "0793.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "794": {
+      "arquivo": "0794.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "797": {
+      "arquivo": "0797.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "796": {
+      "arquivo": "0796.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "795": {
+      "arquivo": "0795.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "799": {
+      "arquivo": "0799.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "800": {
+      "arquivo": "0800.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "802": {
+      "arquivo": "0802.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "801": {
+      "arquivo": "0801.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "798": {
+      "arquivo": "0798.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "804": {
+      "arquivo": "0804.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "803": {
+      "arquivo": "0803.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "805": {
+      "arquivo": "0805.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "807": {
+      "arquivo": "0807.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "806": {
+      "arquivo": "0806.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "808": {
+      "arquivo": "0808.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "809": {
+      "arquivo": "0809.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "810": {
+      "arquivo": "0810.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "811": {
+      "arquivo": "0811.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "815": {
+      "arquivo": "0815.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "813": {
+      "arquivo": "0813.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "812": {
+      "arquivo": "0812.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "816": {
+      "arquivo": "0816.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "817": {
+      "arquivo": "0817.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "818": {
+      "arquivo": "0818.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "814": {
+      "arquivo": "0814.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "819": {
+      "arquivo": "0819.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "821": {
+      "arquivo": "0821.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "820": {
+      "arquivo": "0820.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "824": {
+      "arquivo": "0824.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "822": {
+      "arquivo": "0822.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "823": {
+      "arquivo": "0823.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "827": {
+      "arquivo": "0827.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "826": {
+      "arquivo": "0826.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "825": {
+      "arquivo": "0825.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "829": {
+      "arquivo": "0829.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "828": {
+      "arquivo": "0828.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "830": {
+      "arquivo": "0830.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "832": {
+      "arquivo": "0832.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "833": {
+      "arquivo": "0833.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "835": {
+      "arquivo": "0835.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "836": {
+      "arquivo": "0836.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "834": {
+      "arquivo": "0834.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "831": {
+      "arquivo": "0831.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "837": {
+      "arquivo": "0837.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "839": {
+      "arquivo": "0839.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "841": {
+      "arquivo": "0841.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "840": {
+      "arquivo": "0840.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "838": {
+      "arquivo": "0838.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "843": {
+      "arquivo": "0843.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "842": {
+      "arquivo": "0842.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "845": {
+      "arquivo": "0845.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "844": {
+      "arquivo": "0844.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "846": {
+      "arquivo": "0846.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "848": {
+      "arquivo": "0848.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "850": {
+      "arquivo": "0850.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "851": {
+      "arquivo": "0851.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "847": {
+      "arquivo": "0847.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "852": {
+      "arquivo": "0852.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "854": {
+      "arquivo": "0854.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "853": {
+      "arquivo": "0853.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "849": {
+      "arquivo": "0849.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "857": {
+      "arquivo": "0857.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "856": {
+      "arquivo": "0856.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "855": {
+      "arquivo": "0855.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "858": {
+      "arquivo": "0858.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "859": {
+      "arquivo": "0859.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "860": {
+      "arquivo": "0860.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "861": {
+      "arquivo": "0861.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "862": {
+      "arquivo": "0862.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "863": {
+      "arquivo": "0863.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "864": {
+      "arquivo": "0864.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "867": {
+      "arquivo": "0867.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "868": {
+      "arquivo": "0868.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "866": {
+      "arquivo": "0866.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "865": {
+      "arquivo": "0865.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "870": {
+      "arquivo": "0870.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "871": {
+      "arquivo": "0871.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "869": {
+      "arquivo": "0869.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "872": {
+      "arquivo": "0872.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "873": {
+      "arquivo": "0873.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "876": {
+      "arquivo": "0876.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "875": {
+      "arquivo": "0875.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "877": {
+      "arquivo": "0877.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "878": {
+      "arquivo": "0878.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "874": {
+      "arquivo": "0874.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "880": {
+      "arquivo": "0880.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "879": {
+      "arquivo": "0879.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "881": {
+      "arquivo": "0881.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "882": {
+      "arquivo": "0882.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "883": {
+      "arquivo": "0883.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "885": {
+      "arquivo": "0885.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "889": {
+      "arquivo": "0889.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "884": {
+      "arquivo": "0884.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "887": {
+      "arquivo": "0887.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "886": {
+      "arquivo": "0886.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "888": {
+      "arquivo": "0888.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "890": {
+      "arquivo": "0890.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "891": {
+      "arquivo": "0891.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "894": {
+      "arquivo": "0894.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "892": {
+      "arquivo": "0892.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "897": {
+      "arquivo": "0897.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "896": {
+      "arquivo": "0896.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "895": {
+      "arquivo": "0895.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "893": {
+      "arquivo": "0893.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "898": {
+      "arquivo": "0898.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "900": {
+      "arquivo": "0900.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "899": {
+      "arquivo": "0899.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "902": {
+      "arquivo": "0902.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "903": {
+      "arquivo": "0903.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "904": {
+      "arquivo": "0904.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "905": {
+      "arquivo": "0905.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "906": {
+      "arquivo": "0906.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "908": {
+      "arquivo": "0908.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "907": {
+      "arquivo": "0907.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "909": {
+      "arquivo": "0909.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "901": {
+      "arquivo": "0901.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "912": {
+      "arquivo": "0912.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "911": {
+      "arquivo": "0911.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "913": {
+      "arquivo": "0913.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "910": {
+      "arquivo": "0910.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "916": {
+      "arquivo": "0916.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "918": {
+      "arquivo": "0918.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "917": {
+      "arquivo": "0917.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "920": {
+      "arquivo": "0920.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "914": {
+      "arquivo": "0914.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "919": {
+      "arquivo": "0919.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "921": {
+      "arquivo": "0921.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "922": {
+      "arquivo": "0922.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "923": {
+      "arquivo": "0923.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "915": {
+      "arquivo": "0915.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "924": {
+      "arquivo": "0924.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "925": {
+      "arquivo": "0925.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "926": {
+      "arquivo": "0926.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "927": {
+      "arquivo": "0927.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "929": {
+      "arquivo": "0929.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "928": {
+      "arquivo": "0928.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "931": {
+      "arquivo": "0931.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "930": {
+      "arquivo": "0930.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "933": {
+      "arquivo": "0933.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "934": {
+      "arquivo": "0934.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "935": {
+      "arquivo": "0935.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "932": {
+      "arquivo": "0932.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "936": {
+      "arquivo": "0936.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "940": {
+      "arquivo": "0940.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "937": {
+      "arquivo": "0937.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "939": {
+      "arquivo": "0939.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "938": {
+      "arquivo": "0938.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "943": {
+      "arquivo": "0943.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "941": {
+      "arquivo": "0941.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "942": {
+      "arquivo": "0942.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "944": {
+      "arquivo": "0944.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "946": {
+      "arquivo": "0946.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "945": {
+      "arquivo": "0945.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "950": {
+      "arquivo": "0950.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "947": {
+      "arquivo": "0947.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "951": {
+      "arquivo": "0951.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "949": {
+      "arquivo": "0949.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "948": {
+      "arquivo": "0948.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "952": {
+      "arquivo": "0952.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "953": {
+      "arquivo": "0953.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "955": {
+      "arquivo": "0955.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "954": {
+      "arquivo": "0954.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "957": {
+      "arquivo": "0957.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "958": {
+      "arquivo": "0958.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "959": {
+      "arquivo": "0959.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "956": {
+      "arquivo": "0956.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "960": {
+      "arquivo": "0960.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "963": {
+      "arquivo": "0963.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "964": {
+      "arquivo": "0964.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "962": {
+      "arquivo": "0962.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "965": {
+      "arquivo": "0965.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "966": {
+      "arquivo": "0966.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "961": {
+      "arquivo": "0961.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "969": {
+      "arquivo": "0969.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "967": {
+      "arquivo": "0967.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "968": {
+      "arquivo": "0968.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "970": {
+      "arquivo": "0970.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "972": {
+      "arquivo": "0972.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "971": {
+      "arquivo": "0971.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "978": {
+      "arquivo": "0978.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "973": {
+      "arquivo": "0973.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "976": {
+      "arquivo": "0976.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "979": {
+      "arquivo": "0979.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "977": {
+      "arquivo": "0977.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "980": {
+      "arquivo": "0980.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "975": {
+      "arquivo": "0975.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "974": {
+      "arquivo": "0974.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "982": {
+      "arquivo": "0982.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "981": {
+      "arquivo": "0981.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "984": {
+      "arquivo": "0984.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "985": {
+      "arquivo": "0985.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "986": {
+      "arquivo": "0986.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "983": {
+      "arquivo": "0983.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "988": {
+      "arquivo": "0988.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "987": {
+      "arquivo": "0987.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "989": {
+      "arquivo": "0989.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "992": {
+      "arquivo": "0992.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "991": {
+      "arquivo": "0991.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "990": {
+      "arquivo": "0990.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "993": {
+      "arquivo": "0993.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "994": {
+      "arquivo": "0994.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "995": {
+      "arquivo": "0995.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "996": {
+      "arquivo": "0996.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "997": {
+      "arquivo": "0997.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "998": {
+      "arquivo": "0998.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "999": {
+      "arquivo": "0999.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1000": {
+      "arquivo": "1000.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1001": {
+      "arquivo": "1001.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1004": {
+      "arquivo": "1004.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1005": {
+      "arquivo": "1005.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1003": {
+      "arquivo": "1003.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1002": {
+      "arquivo": "1002.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1007": {
+      "arquivo": "1007.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1006": {
+      "arquivo": "1006.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1010": {
+      "arquivo": "1010.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1009": {
+      "arquivo": "1009.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1011": {
+      "arquivo": "1011.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1012": {
+      "arquivo": "1012.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1013": {
+      "arquivo": "1013.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1014": {
+      "arquivo": "1014.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1017": {
+      "arquivo": "1017.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1016": {
+      "arquivo": "1016.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1018": {
+      "arquivo": "1018.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1015": {
+      "arquivo": "1015.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1008": {
+      "arquivo": "1008.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1019": {
+      "arquivo": "1019.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1021": {
+      "arquivo": "1021.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1020": {
+      "arquivo": "1020.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1022": {
+      "arquivo": "1022.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1023": {
+      "arquivo": "1023.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1024": {
+      "arquivo": "1024.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    },
+    "1025": {
+      "arquivo": "1025.png",
+      "fonte": "pokeapi",
+      "dimensoes": [
+        96,
+        96
+      ]
+    }
+  }
+}
