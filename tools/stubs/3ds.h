@@ -64,10 +64,31 @@ int aptMainLoop(void);
 void aptJumpToHomeMenu(void);
 void hidScanInput(void);
 u32 hidKeysDown(void);
+
+/* Tela tatil (libctru, <3ds/services/hid.h>): hidTouchRead devolve a
+ * posicao do toque na tela de baixo (0-319, 0-239). KEY_TOUCH em
+ * hidKeysDown() marca o inicio de um toque (borda de descida) —
+ * o padrao do ClickButton do PKSM (edge-triggered). */
+typedef struct {
+    s16 px;
+    s16 py;
+} touchPosition;
+void hidTouchRead(touchPosition* pos);
 void gspWaitForVBlank(void);
 int romfsInit(void);
 void romfsExit(void);
 u64 svcGetSystemTick(void);
+
+/* Threads e memoria linear (libctru) — usados por source/audio.c. */
+typedef Handle Thread;
+typedef void (*ThreadFunc)(void*);
+Thread threadCreate(ThreadFunc entrypoint, void* arg, u32 stack_size,
+                    int prio, int core_id, bool detached);
+Result threadJoin(Thread thread, u64 timeout_ns);
+void threadFree(Thread thread);
+void svcSleepThread(s64 ns);
+void* linearAlloc(size_t size);
+void linearFree(void* mem);
 void C3D_Init(size_t cmdBufSize);
 void C3D_Fini(void);
 void C3D_FrameBegin(int flags);
