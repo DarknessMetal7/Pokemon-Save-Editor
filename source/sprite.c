@@ -1,13 +1,26 @@
-/* Pokemon Save Editor V2 — Sprites do cartão SD (sob demanda)
+/* Pokemon Save Editor V2 — Sprites EMBUTIDOS no romfs (sob demanda)
  * por DarknessMetal7.
  *
- * POR QUE DO SD E NÃO EMBUTIDO: os sprites dos 721 Pokémon não cabem
- * na VRAM do 3DS (só 6 MB) e o .cia ficaria enorme. Em vez disso, o
- * app carrega do SD só o sprite do Pokémon exibido/selecionado (no
- * máximo 1 textura viva por vez — o cache abaixo guarda só o sprite
- * atual) e libera ao trocar. Sem o arquivo no SD, o app desenha um
- * placeholder (bola + "?") e continua com todas as informações em
- * texto. O app funciona 100% offline e sem sprites.
+ * Os sprites dos 1.025 Pokémon vão EMBUTIDOS no .cia/.3dsx, em
+ * romfs:/sprites/%04d.png (96x96, fonte PokeAPI/sprites — ver
+ * `tools/download_sprites.py`), e o app carrega do romfs só o
+ * sprite do Pokémon exibido/selecionado (no máximo 1 textura viva
+ * por vez — o cache abaixo guarda só o sprite atual) e libera ao
+ * trocar. Sem nenhuma configuração do usuário, tudo funciona.
+ *
+ * ORDEM DE BUSCA (sprite_carregar): (1) o cartão SD, em
+ * sdmc:/3ds/PokemonSaveEditor/sprites/%04d.png, se o arquivo
+ * existir — é uma sobrescrita OPCIONAL, para sprites
+ * personalizados; (2) senão o romfs embutido. Sem o arquivo em
+ * nenhum dos dois lugares, o app desenha um placeholder (bola +
+ * "?") e continua com todas as informações em texto. O app
+ * funciona 100% offline.
+ *
+ * POR QUE SÓ 1 TEXTURA VIVA: os sprites dos 1.025 Pokémon não
+ * cabem na VRAM do 3DS (só 6 MB), então o app nunca carrega o
+ * pacote inteiro — só o sprite atual. O pacote embutido pesa
+ * ~1,1 MB no romfs (PNGs 96x96), então o .cia/.3dsx cresce só
+ * ~1,1 MB (o artefato atual tem ~7,8 MB com o MP3 de 3 MB).
  *
  * DE ONDE VÊM OS SPRITES: o PKSM original NÃO usa PNGs soltos — ele
  * usa uma única folha de sprites tex3ds (`pkm_spritesheet.t3x`,
@@ -38,7 +51,9 @@
  * 3DS, troque top/bottom aqui (é uma linha só) — mas pelas fontes
  * acima isso não deve acontecer.
  *
- * Caminho: sdmc:/3ds/PokemonSaveEditor/sprites/%04d.png
+ * Caminho (ordem de busca): (1) SD, sobrescrita opcional,
+ * sdmc:/3ds/PokemonSaveEditor/sprites/%04d.png; (2) romfs embutido,
+ * romfs:/sprites/%04d.png (padrão, sem configuração).
  * (ex.: 0001.png = Bulbasaur). Formas usam o sprite da espécie base.
  * O lodepng.c/h é o LodePNG oficial (licença zlib, incluído aqui para
  * o build não depender de pacote portlibs; compilado como C). */
@@ -50,6 +65,7 @@
 #include <string.h>
 
 #define SPRITE_DIR "sdmc:/3ds/PokemonSaveEditor/sprites"
+#define SPRITE_ROMFS_DIR "romfs:/sprites"
 #define SPRITE_TEX_MIN 64
 #define SPRITE_TEX_MAX 1024
 
@@ -60,8 +76,10 @@ static u32 pot_acima(u32 n) {
     return p;
 }
 
-int sprite_carregar(u16 dex, Sprite *sp) {
-    char path[128];
+/* Tenta carregar o PNG de `path` (decodifica e monta a textura).
+ * Retorna 1 e preenche sp se carregou; 0 se o arquivo não existe,
+ * não é PNG válido ou é grande demais. */
+static int tentar_carregar(const char *path, Sprite *sp) {
     unsigned char *rgba = NULL;
     unsigned w = 0, h = 0;
     unsigned erro;
@@ -69,10 +87,6 @@ int sprite_carregar(u16 dex, Sprite *sp) {
     Tex3DS_SubTexture *sub;
     u32 tw, th, i, j;
 
-    if (sp == NULL) return 0;
-    memset(sp, 0, sizeof(*sp));
-
-    snprintf(path, sizeof(path), SPRITE_DIR "/%04d.png", (int)dex);
     erro = lodepng_decode32_file(&rgba, &w, &h, path);
     if (erro != 0 || rgba == NULL || w == 0 || h == 0 ||
         w > SPRITE_TEX_MAX || h > SPRITE_TEX_MAX) {
@@ -119,6 +133,24 @@ int sprite_carregar(u16 dex, Sprite *sp) {
     sp->img.subtex = sub;
     sp->ok = 1;
     return 1;
+}
+
+int sprite_carregar(u16 dex, Sprite *sp) {
+    char path[128];
+
+    if (sp == NULL) return 0;
+    memset(sp, 0, sizeof(*sp));
+
+    /* (1) SD: sobrescrita opcional (sprites personalizados). */
+    snprintf(path, sizeof(path), SPRITE_DIR "/%04d.png", (int)dex);
+    if (tentar_carregar(path, sp)) return 1;
+
+    /* (2) RomFS embutido: padrão, sem configuração do usuário. */
+    snprintf(path, sizeof(path), SPRITE_ROMFS_DIR "/%04d.png", (int)dex);
+    if (tentar_carregar(path, sp)) return 1;
+
+    /* Sem sprite em nenhum lugar: placeholder (sp->ok = 0). */
+    return 0;
 }
 
 void sprite_liberar(Sprite *sp) {

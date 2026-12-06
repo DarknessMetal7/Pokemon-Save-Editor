@@ -1,10 +1,11 @@
-/* Pokemon Save Editor V2 — Sprites do cartão SD (sob demanda)
+/* Pokemon Save Editor V2 — Sprites EMBUTIDOS no romfs (sob demanda)
  * por DarknessMetal7.
  *
- * Um sprite carregado do SD (ou vazio = placeholder). Mesmo padrão
- * do Pokemon Comparator (source/sprite.c): o lodepng decodifica o
- * PNG para RGBA8 e os pixels são reescritos em blocos 8x8 (ordem de
- * Morton), como a GPU do 3DS espera. */
+ * Um sprite carregado (do SD, como sobrescrita opcional, ou do
+ * romfs embutido — ou vazio = placeholder). Mesmo padrão do Pokemon
+ * Comparator (source/sprite.c): o lodepng decodifica o PNG para
+ * RGBA8 e os pixels são reescritos em blocos 8x8 (ordem de Morton),
+ * como a GPU do 3DS espera. */
 
 #pragma once
 
@@ -16,11 +17,14 @@ typedef struct {
     int ok;
 } Sprite;
 
-/* Carrega sdmc:/3ds/PokemonSaveEditor/sprites/%04d.png (dex).
+/* Carrega o sprite de `dex`, nesta ordem: (1) a sobrescrita
+ * opcional no SD, sdmc:/3ds/PokemonSaveEditor/sprites/%04d.png, se
+ * o arquivo existir; (2) o sprite embutido, romfs:/sprites/%04d.png.
  * Retorna 1 e preenche sp (sp->ok = 1) se carregou; retorna 0 se o
- * arquivo não existe, não é PNG válido ou é grande demais — nesse
- * caso o app desenha um placeholder e continua normalmente. Formas
- * usam o sprite da espécie base (ex.: Rotom-Wash mostra o Rotom). */
+ * arquivo não existe em nenhum dos dois lugares, não é PNG válido
+ * ou é grande demais — nesse caso o app desenha um placeholder e
+ * continua normalmente. Formas usam o sprite da espécie base
+ * (ex.: Rotom-Wash mostra o Rotom). */
 int sprite_carregar(u16 dex, Sprite *sp);
 
 /* Libera a textura (chamar antes de recarregar ou ao sair). */

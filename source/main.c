@@ -1079,6 +1079,52 @@ static int doClone(const BuildPokemon* b, int dest, int slot) {
 
 /* ---------- TELAS (citro2d) ---------- */
 
+/* ---------- toque (tela de baixo, 320x240) ---------- */
+
+/* A tela de cima nao tem toque: no PKSM os elementos interativos
+ * (grade da caixa, campos do editor, botoes) vivem todos na tela
+ * de baixo e a de cima so mostra informacao (ver
+ * docs/controles-pksm.md). Aqui e igual: a tela de baixo desenha as
+ * linhas e os botoes tocaveis que espelham a selecao da tela de
+ * cima, e o toque COMPLEMENTA os botoes fisicos (nunca os
+ * substitui). Igual ao ClickButton do PKSM (common/source/gui/
+ * ClickButton.cpp), o toque dispara 1x por pressao: so vale no
+ * frame em que KEY_TOUCH entra em hidKeysDown(). Tocar numa linha
+ * seleciona; tocar DE NOVO na linha ja selecionada executa a acao
+ * primaria (o mesmo que A) — igual ao clickIndex/clickBottomIndex
+ * do PKSM (EditSelectorScreen.cpp, StorageScreen.cpp). Botoes de
+ * acao ([Clonar], [Ver todos], [Voltar]...) executam no toque.
+ * A geometria aqui TEM que ser igual a de handleTouch(). */
+#define TCH_Y0 8
+#define TCH_H_LISTA 13   /* listas de 10 linhas (LISTA/PICK/TM/SAVES/AJUDA) */
+#define TCH_H_CURTA 15   /* listas curtas (MENU/TIME/EDITAR/DESTINO/SLOT) */
+#define TCH_X 8
+#define TCH_W 304
+#define TCH_H_BOTAO 20   /* altura dos botoes de acao */
+/* y da linha de botoes de acao abaixo de `n` linhas de altura `step`. */
+#define TCH_BOTOES_Y(n, step) (TCH_Y0 + (n) * (step) + 4)
+
+static int touchDentro(int px, int py, int x, int y, int w, int h) {
+    return px >= x && px < x + w && py >= y && py < y + h;
+}
+
+/* Linha tocada numa lista vertical (y0 = topo da 1a linha): -1 fora. */
+static int touchLinha(int py, int y0, int step, int count) {
+    int r;
+    if (py < y0) return -1;
+    r = (py - y0) / step;
+    return (r >= 0 && r < count) ? r : -1;
+}
+
+/* Botao de acao com contorno (texto a esquerda, com margem). */
+static void drawTouchButton(float x, float y, float w, float h, const char* label, u32 cor) {
+    char buf[48];
+    drawRectOutline(x, y, w, h, 1.0f, cor);
+    snprintf(buf, sizeof(buf), "%s", label);
+    truncLine(buf, buf, (int)(w / 6.4f) - 2);
+    drawTextLine(x + 4.0f, y + 4.0f, buf, cor);
+}
+
 static void drawTop(void) {
     int i;
     char buf[192];
@@ -1532,41 +1578,288 @@ static void drawTop(void) {
     }
 }
 
-static void drawBottom(void) {
-    float y = 8.0f;
+/* Desenha as linhas/botoes tocaveis da tela atual na tela de
+ * baixo (espelhos da selecao da tela de cima) e devolve a proxima
+ * y livre, para o texto de ajuda. A geometria aqui TEM que ser
+ * igual a de handleTouch(). Na tela de SAVES a janela de baixo
+ * mostra as 10 primeiras linhas da janela de cima (13 linhas):
+ * as linhas 11-13 so aparecem no topo ate rolar (nao cabem botoes
+ * + ajuda + mensagem em 240 px com 13 linhas). */
+static float drawBottomTouch(void) {
     char buf[192];
-    drawTextLine(8.0f, y, "--- CONTROLES ---", COL_CYAN); y += (float)BOT_STEP;
+    char nm[64];
+    int i;
+    float y;
+    switch (screen) {
+    case SCR_MENU: {
+        const char* items[] = {
+            "Meus Saves (editar time e dinheiro)",
+            "Lista COMPETITIVO (clonar p/ o save)",
+            "Lista HISTORIA / POS-GAME (clonar)",
+            "Enciclopedia / Ajuda"
+        };
+        for (i = 0; i < 4; i++) {
+            snprintf(buf, sizeof(buf), "%s %s", (i == menuSel) ? ">" : " ", items[i]);
+            truncLine(buf, buf, 46);
+            drawTextLine(8.0f, (float)(TCH_Y0 + i * TCH_H_CURTA), buf,
+                         (i == menuSel) ? COL_GREEN : COL_WHITE);
+        }
+        snprintf(buf, sizeof(buf), "%s Musica: %s", (menuSel == 4) ? ">" : " ",
+                 audio_is_muted() ? "desligada" : "ligada");
+        truncLine(buf, buf, 46);
+        drawTextLine(8.0f, (float)(TCH_Y0 + 4 * TCH_H_CURTA), buf,
+                     (menuSel == 4) ? COL_GREEN : COL_WHITE);
+        return (float)(TCH_Y0 + 5 * TCH_H_CURTA + 4);
+    }
+    case SCR_SAVES: {
+        int end, shown = 0;
+        if (saveCount == 0) {
+            drawTextLine(8.0f, (float)TCH_Y0, "NENHUM SAVE ACHADO!", COL_RED);
+        } else {
+            end = saveScroll + 10;
+            if (end > saveCount) end = saveCount;
+            for (i = saveScroll; i < end; i++) {
+                char nameT[48];
+                truncLine(nameT, saves[i].name, 40);
+                snprintf(buf, sizeof(buf), "%s %s - %s", (i == saveSel) ? ">" : " ", nameT,
+                         saves[i].game ? saves[i].game->name : "Jogo desconhecido");
+                truncLine(buf, buf, 46);
+                drawTextLine(8.0f, (float)(TCH_Y0 + shown * TCH_H_LISTA), buf,
+                             (i == saveSel) ? COL_GREEN : COL_WHITE);
+                shown++;
+            }
+        }
+        y = (float)TCH_BOTOES_Y(10, TCH_H_LISTA);
+        drawTouchButton(8.0f, y, 80.0f, (float)TCH_H_BOTAO, "Atualizar", COL_CYAN);
+        drawTouchButton(92.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    case SCR_PARTY: {
+        if (!curBuf || !curGame) {
+            drawTextLine(8.0f, (float)TCH_Y0, "Nenhum save carregado.", COL_RED);
+            return (float)(TCH_Y0 + TCH_H_CURTA + 4);
+        }
+        for (i = 0; i < 6; i++) {
+            if (curParty[i].empty)
+                snprintf(buf, sizeof(buf), "%s Slot %d: (vazio)", (i == partySel) ? ">" : " ", i + 1);
+            else
+                snprintf(buf, sizeof(buf), "%s [%d] %s Nv %d%s", (i == partySel) ? ">" : " ", i + 1,
+                       pokemon_get_name(curParty[i].species), curParty[i].level,
+                       curParty[i].shiny ? " SHINY" : "");
+            truncLine(buf, buf, 46);
+            drawTextLine(8.0f, (float)(TCH_Y0 + i * TCH_H_CURTA), buf,
+                         (i == partySel) ? COL_GREEN : COL_WHITE);
+        }
+        y = (float)TCH_BOTOES_Y(6, TCH_H_CURTA);
+        drawTouchButton(8.0f, y, 64.0f, (float)TCH_H_BOTAO, "Nv 100", COL_WHITE);
+        drawTouchButton(76.0f, y, 64.0f, (float)TCH_H_BOTAO, "Shiny", COL_WHITE);
+        drawTouchButton(144.0f, y, 64.0f, (float)TCH_H_BOTAO, "$ MAX", COL_YELLOW);
+        drawTouchButton(212.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    case SCR_LIST: {
+        int page, start, end;
+        page = (listIdxCount > 0) ? listSel / 10 : 0;
+        start = page * 10; end = start + 10;
+        if (end > listIdxCount) end = listIdxCount;
+        for (i = start; i < end; i++) {
+            float y1 = (float)(TCH_Y0 + (i - start) * TCH_H_LISTA);
+            int vit = listEntryVitrine(i);
+            snprintf(buf, sizeof(buf), "%s #%04d %s", (i == listSel) ? ">" : " ",
+                     listEntryDex(i), listEntryName(i));
+            truncLine(buf, buf, 44);
+            drawTextLine(8.0f, y1, buf, (i == listSel) ? COL_GREEN : COL_WHITE);
+            if (vit) {
+                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
+                drawTextLine(sx, y1, "[VITRINE]", COL_RED);
+            }
+        }
+        if (listIdxCount == 0)
+            drawTextLine(8.0f, (float)TCH_Y0, "Nada aqui. X ve todos.", COL_RED);
+        y = (float)TCH_BOTOES_Y(10, TCH_H_LISTA);
+        drawTouchButton(8.0f, y, 80.0f, (float)TCH_H_BOTAO,
+                        (listSoDoJogo && curBuf && curGame) ? "Ver todos" : "So do jogo", COL_CYAN);
+        drawTouchButton(92.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    case SCR_BUILD: {
+        const BuildPokemon* b = effectiveBuild();
+        int vitrine = build_e_vitrine(b, jogo_atual_gen());
+        u32 corC = vitrine ? COL_GRAY : COL_GREEN;
+        u32 corX = (vitrine || !curBuf || !curGame) ? COL_GRAY : COL_CYAN;
+        y = (float)TCH_Y0;
+        drawTouchButton(8.0f, y, 96.0f, 24.0f, "Clonar", corC);
+        drawTouchButton(112.0f, y, 96.0f, 24.0f, "Editar", corX);
+        drawTouchButton(216.0f, y, 96.0f, 24.0f, "Voltar", COL_WHITE);
+        return y + 24.0f + 4.0f;
+    }
+    case SCR_EDIT: {
+        int fld;
+        for (fld = 0; fld < 7; fld++) {
+            char val[64];
+            editFieldValue(fld, val, sizeof(val));
+            snprintf(buf, sizeof(buf), "%s %s: %s", (fld == editSel) ? ">" : " ",
+                     EDIT_FIELD_NAMES[fld], val);
+            truncLine(buf, buf, 46);
+            drawTextLine(8.0f, (float)(TCH_Y0 + fld * TCH_H_LISTA), buf,
+                         (fld == editSel) ? COL_GREEN : (editFieldVisible(fld) ? COL_WHITE : COL_GRAY));
+        }
+        y = (float)TCH_BOTOES_Y(7, TCH_H_LISTA);
+        drawTouchButton(8.0f, y, 80.0f, (float)TCH_H_BOTAO, "Restaurar", COL_YELLOW);
+        drawTouchButton(92.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    case SCR_PICK: {
+        int page, start, end;
+        page = (pickIdxCount > 0) ? pickSel / 10 : 0;
+        start = page * 10; end = start + 10;
+        if (end > pickIdxCount) end = pickIdxCount;
+        for (i = start; i < end; i++) {
+            float y1 = (float)(TCH_Y0 + (i - start) * TCH_H_LISTA);
+            int opt = pickIdx[i];
+            u32 cor;
+            pickOptName(opt, nm, sizeof(nm));
+            snprintf(buf, sizeof(buf), "%s %s", (i == pickSel) ? ">" : " ", nm);
+            truncLine(buf, buf, 44);
+            if (i == pickSel) cor = COL_GREEN;
+            else if (pickOpts[opt].vitrine) cor = COL_RED;
+            else cor = COL_WHITE;
+            drawTextLine(8.0f, y1, buf, cor);
+            if (pickOpts[opt].vitrine) {
+                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
+                drawTextLine(sx, y1, "(vitrine)", COL_RED);
+            } else if (pickOptIsCurrent(opt)) {
+                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
+                drawTextLine(sx, y1, "(atual)", COL_CYAN);
+            }
+        }
+        if (pickIdxCount == 0)
+            drawTextLine(8.0f, (float)TCH_Y0, "Nada aqui. X limpa o filtro.", COL_RED);
+        y = (float)TCH_BOTOES_Y(10, TCH_H_LISTA);
+        drawTouchButton(8.0f, y, 64.0f, (float)TCH_H_BOTAO, "Busca", COL_CYAN);
+        drawTouchButton(76.0f, y, 64.0f, (float)TCH_H_BOTAO, "Limpar", COL_CYAN);
+        drawTouchButton(144.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    case SCR_CLONE_DEST: {
+        snprintf(buf, sizeof(buf), "%s Time (escolher o slot)", (cloneDestSel == 0) ? ">" : " ");
+        drawTextLine(8.0f, (float)TCH_Y0, buf, (cloneDestSel == 0) ? COL_GREEN : COL_WHITE);
+        snprintf(buf, sizeof(buf), "%s Caixa (primeiro espaco livre)", (cloneDestSel == 1) ? ">" : " ");
+        drawTextLine(8.0f, (float)(TCH_Y0 + TCH_H_CURTA), buf, (cloneDestSel == 1) ? COL_GREEN : COL_WHITE);
+        y = (float)TCH_BOTOES_Y(2, TCH_H_CURTA);
+        drawTouchButton(8.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    case SCR_CLONE_SLOT: {
+        for (i = 0; i < 6; i++) {
+            if (!curBuf || curParty[i].empty)
+                snprintf(buf, sizeof(buf), "%s Slot %d: (vazio)", (i == cloneSlotSel) ? ">" : " ", i + 1);
+            else
+                snprintf(buf, sizeof(buf), "%s Slot %d: %s Nv %d", (i == cloneSlotSel) ? ">" : " ", i + 1,
+                       pokemon_get_name(curParty[i].species), curParty[i].level);
+            truncLine(buf, buf, 46);
+            drawTextLine(8.0f, (float)(TCH_Y0 + i * TCH_H_CURTA), buf,
+                         (i == cloneSlotSel) ? COL_GREEN : COL_WHITE);
+        }
+        y = (float)TCH_BOTOES_Y(6, TCH_H_CURTA);
+        drawTouchButton(8.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    case SCR_AJUDA: {
+        for (i = 0; i < AJUDA_N_TOPICOS; i++) {
+            snprintf(buf, sizeof(buf), "%s %s", (i == ajudaSel) ? ">" : " ", AJUDA_TITULOS[i]);
+            truncLine(buf, buf, 46);
+            drawTextLine(8.0f, (float)(TCH_Y0 + i * TCH_H_LISTA), buf,
+                         (i == ajudaSel) ? COL_GREEN : COL_WHITE);
+        }
+        snprintf(buf, sizeof(buf), "%s Lista de TMs (TM01-TM100)",
+                 (ajudaSel == AJUDA_N_TOPICOS) ? ">" : " ");
+        truncLine(buf, buf, 46);
+        drawTextLine(8.0f, (float)(TCH_Y0 + AJUDA_N_TOPICOS * TCH_H_LISTA), buf,
+                     (ajudaSel == AJUDA_N_TOPICOS) ? COL_GREEN : COL_WHITE);
+        y = (float)TCH_BOTOES_Y(AJUDA_N_TOPICOS + 1, TCH_H_LISTA);
+        drawTouchButton(8.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    case SCR_AJUDA_TEXTO: {
+        y = (float)TCH_Y0;
+        drawTouchButton(8.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    case SCR_TM: {
+        int page = tmSel / 10, start = page * 10, end = start + 10;
+        if (end > 100) end = 100;
+        for (i = start; i < end; i++) {
+            snprintf(buf, sizeof(buf), "%s TM%02d - %s", (i == tmSel) ? ">" : " ", i + 1,
+                     move_get_name(TM_MOVES[i + 1]));
+            truncLine(buf, buf, 46);
+            drawTextLine(8.0f, (float)(TCH_Y0 + (i - start) * TCH_H_LISTA), buf,
+                         (i == tmSel) ? COL_GREEN : COL_WHITE);
+        }
+        y = (float)TCH_BOTOES_Y(10, TCH_H_LISTA);
+        drawTouchButton(8.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
+    }
+    default:
+        return (float)TCH_Y0;
+    }
+}
+
+static void drawBottom(void) {
+    float y;
+    char buf[192];
     if (letterMode && (screen == SCR_LIST || screen == SCR_PICK)) {
-        /* Modal de escolha de letra (padrao do Comparator). */
-        snprintf(buf, sizeof(buf), "Letra: %c", pickLetter);
+        /* Modal de busca por letra: grade A-Z tocavel + botoes
+         * (mesma geometria de handleTouch no modo letra). */
+        int col, r2;
+        char letra[2];
+        for (r2 = 0; r2 < 2; r2++) {
+            for (col = 0; col < 13; col++) {
+                int idx = r2 * 13 + col;
+                float cx = 8.0f + (float)col * 24.0f;
+                float cy = 8.0f + (float)r2 * 24.0f;
+                letra[0] = (char)('A' + idx);
+                letra[1] = '\0';
+                if (letra[0] == pickLetter) {
+                    drawRectOutline(cx, cy, 24.0f, 24.0f, 1.0f, COL_YELLOW);
+                    drawTextLine(cx + 9.0f, cy + 5.0f, letra, COL_YELLOW);
+                } else {
+                    drawTextLine(cx + 9.0f, cy + 5.0f, letra, COL_WHITE);
+                }
+            }
+        }
+        drawTouchButton(8.0f, 60.0f, 72.0f, 20.0f, "Aplicar", COL_GREEN);
+        drawTouchButton(84.0f, 60.0f, 64.0f, 20.0f, "Limpar", COL_CYAN);
+        drawTouchButton(152.0f, 60.0f, 72.0f, 20.0f, "Cancelar", COL_WHITE);
+        y = 84.0f;
+        snprintf(buf, sizeof(buf), "Letra: %c - toque escolhe (2x aplica)", pickLetter);
         drawTextLine(8.0f, y, buf, COL_YELLOW); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "Cima/Baixo: muda a letra", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "A: filtrar   B: cancelar   X: limpar", COL_WHITE); y += (float)BOT_STEP;
-    } else switch (screen) {
+        drawTextLine(8.0f, y, "Cima/Baixo: muda   A: aplicar   B: cancelar", COL_WHITE); y += (float)BOT_STEP;
+    } else {
+        /* Linhas/botoes tocaveis primeiro, depois a ajuda condensada
+         * (2-3 linhas por tela; o texto completo esta em
+         * docs/controles-pksm.md). O titulo "--- CONTROLES ---" e as
+         * duas linhas estaticas de backup sairam: a info de backup
+         * ja esta na tela de cima (time e destino do clone) e a
+         * mensagem de cada backup/restaure aparece na linha de msg. */
+        y = drawBottomTouch();
+        switch (screen) {
     case SCR_MENU:
         drawTextLine(8.0f, y, "Cima/Baixo: escolher", COL_WHITE); y += (float)BOT_STEP;
         drawTextLine(8.0f, y, "A: abrir   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_SAVES:
-        drawTextLine(8.0f, y, "Cima/Baixo: escolher", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "A: abrir o time   X: atualizar", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher   A: abrir o time", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "X: atualizar   B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_PARTY:
-        drawTextLine(8.0f, y, "A: Nivel 100 (2x p/ confirmar)", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "X: trocar Shiny (2x p/ confirmar)", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "SELECT: dinheiro MAX (2x)", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "B: voltar   Y: restaurar .bak", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "START: sair", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "A: Nivel 100 (2x)   X: Shiny (2x)", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "SELECT: dinheiro MAX (2x)   Y: .bak", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_LIST:
-        drawTextLine(8.0f, y, "Cima/Baixo: escolher (10 por pagina)", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "L/R: pular geracao   SELECT: especies/formas", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "Y: busca por letra   X: alternar lista / limpar filtro", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "A: detalhes   B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
-        if (!curBuf || !curGame) {
-            drawTextLine(8.0f, y, "Sem save: visao Gen 7. Carregue um save p/ clonar.", COL_YELLOW); y += (float)BOT_STEP;
-        }
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher   L/R: geracao   Y: busca", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "SELECT: formas  X: lista  A: detalhes  B: voltar", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_BUILD: {
         const BuildPokemon* b = effectiveBuild();
@@ -1589,15 +1882,13 @@ static void drawBottom(void) {
         drawTextLine(8.0f, y, "Y: restaurar build original   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_PICK:
-        drawTextLine(8.0f, y, "Cima/Baixo: escolher (10 por pagina)", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher   A: escolher   B: cancelar", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "Y: busca   X: limpar filtro   START: sair", COL_WHITE); y += (float)BOT_STEP;
         if (pickField <= 3)
             drawTextLine(8.0f, y, "Os outros 3 golpes nao aparecem aqui.", COL_YELLOW);
         else
             drawTextLine(8.0f, y, "Vermelho = vitrine (nao pode escolher).", COL_YELLOW);
         y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "A: escolher   B: cancelar", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "Y: busca por letra   X: limpar filtro", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_CLONE_DEST:
         drawTextLine(8.0f, y, "Cima/Baixo: escolher", COL_WHITE); y += (float)BOT_STEP;
@@ -1620,11 +1911,9 @@ static void drawBottom(void) {
         drawTextLine(8.0f, y, "Cima/Baixo: rolar a lista", COL_WHITE); y += (float)BOT_STEP;
         drawTextLine(8.0f, y, "B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
+        }
     }
     if (needConfirm) { drawTextLine(8.0f, y, "Aperte A DE NOVO pra confirmar!", COL_YELLOW); y += (float)BOT_STEP; }
-    drawTextLine(8.0f, y, "-------------------------------------------------", COL_GRAY); y += (float)BOT_STEP;
-    drawTextLine(8.0f, y, "Backup .bak antes de cada edicao.", COL_YELLOW); y += (float)BOT_STEP;
-    drawTextLine(8.0f, y, "Se o jogo recusar, Y restaura o .bak.", COL_YELLOW); y += (float)BOT_STEP;
     escrever_quebrado(msg, 8.0f, y, 48, msgColor, (float)BOT_STEP);
 }
 
@@ -1644,6 +1933,163 @@ static void drawUI(void) {
 /* ---------- LOOP PRINCIPAL ---------- */
 
 static void cancelConfirm(void) { needConfirm = 0; confirmKind = CONF_NONE; }
+
+/* Le um toque (borda de descida de KEY_TOUCH) e executa a acao da
+ * linha/botao tocado. Devolve bits de hidKeysDown() a sintetizar
+ * (ex.: KEY_A quando o toque repete a selecao) e poe 1 em *acted
+ * quando so mudou a selecao. A geometria e a MESMA de
+ * drawBottomTouch(). Como o toque sintetiza teclas, todos os
+ * fluxos existentes (dupla confirmacao, travas de vitrine/sem-save,
+ * backup/restore) continuam valendo sem mudar nenhum handler. */
+static u32 handleTouch(touchPosition* touch, int* acted) {
+    int px = touch->px, py = touch->py;
+    int row;
+    *acted = 0;
+    /* Modal de busca por letra: grade A-Z + botoes (mesma geometria
+     * do drawBottom no modo letra). */
+    if (letterMode && (screen == SCR_LIST || screen == SCR_PICK)) {
+        int col, r2;
+        if (touchDentro(px, py, 8, 8, 13 * 24, 2 * 24)) {
+            char letra;
+            col = (px - 8) / 24;
+            r2 = (py - 8) / 24;
+            letra = (char)('A' + r2 * 13 + col);
+            if (letra != pickLetter) { pickLetter = letra; *acted = 1; return 0; }
+            return KEY_A; /* 2o toque na mesma letra = aplicar */
+        }
+        if (touchDentro(px, py, 8, 60, 72, 20)) return KEY_A;     /* Aplicar */
+        if (touchDentro(px, py, 84, 60, 64, 20)) return KEY_X;    /* Limpar */
+        if (touchDentro(px, py, 152, 60, 72, 20)) return KEY_B;   /* Cancelar */
+        return 0;
+    }
+    switch (screen) {
+    case SCR_MENU:
+        row = touchLinha(py, TCH_Y0, TCH_H_CURTA, 5);
+        if (row < 0) return 0;
+        if (row != menuSel) { menuSel = row; cancelConfirm(); *acted = 1; return 0; }
+        return KEY_A;
+    case SCR_SAVES: {
+        int i;
+        if (saveCount > 0) {
+            row = touchLinha(py, TCH_Y0, TCH_H_LISTA, 10);
+            if (row >= 0) {
+                i = saveScroll + row;
+                if (i >= saveCount) return 0;
+                if (i != saveSel) { saveSel = i; cancelConfirm(); *acted = 1; return 0; }
+                return KEY_A;
+            }
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(10, TCH_H_LISTA), 80, 20)) return KEY_X;  /* Atualizar */
+        if (touchDentro(px, py, 92, TCH_BOTOES_Y(10, TCH_H_LISTA), 64, 20)) return KEY_B; /* Voltar */
+        return 0;
+    }
+    case SCR_PARTY:
+        if (!curBuf || !curGame) return 0;
+        row = touchLinha(py, TCH_Y0, TCH_H_CURTA, 6);
+        if (row >= 0) {
+            if (row != partySel) { partySel = row; cancelConfirm(); *acted = 1; return 0; }
+            return KEY_A;
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(6, TCH_H_CURTA), 64, 20)) return KEY_A;       /* Nv 100 */
+        if (touchDentro(px, py, 76, TCH_BOTOES_Y(6, TCH_H_CURTA), 64, 20)) return KEY_X;      /* Shiny */
+        if (touchDentro(px, py, 144, TCH_BOTOES_Y(6, TCH_H_CURTA), 64, 20)) return KEY_SELECT; /* $ MAX */
+        if (touchDentro(px, py, 212, TCH_BOTOES_Y(6, TCH_H_CURTA), 64, 20)) return KEY_B;     /* Voltar */
+        return 0;
+    case SCR_LIST: {
+        int page, start, i;
+        row = touchLinha(py, TCH_Y0, TCH_H_LISTA, 10);
+        if (row >= 0) {
+            page = (listIdxCount > 0) ? listSel / 10 : 0;
+            start = page * 10;
+            i = start + row;
+            if (i >= listIdxCount) return 0;
+            if (i != listSel) { listSel = i; cancelConfirm(); *acted = 1; return 0; }
+            return KEY_A;
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(10, TCH_H_LISTA), 80, 20)) return KEY_X;  /* Ver todos */
+        if (touchDentro(px, py, 92, TCH_BOTOES_Y(10, TCH_H_LISTA), 64, 20)) return KEY_B; /* Voltar */
+        return 0;
+    }
+    case SCR_BUILD:
+        if (touchDentro(px, py, 8, TCH_Y0, 96, 24)) return KEY_A;   /* Clonar */
+        if (touchDentro(px, py, 112, TCH_Y0, 96, 24)) return KEY_X; /* Editar */
+        if (touchDentro(px, py, 216, TCH_Y0, 96, 24)) return KEY_B; /* Voltar */
+        return 0;
+    case SCR_EDIT:
+        row = touchLinha(py, TCH_Y0, TCH_H_LISTA, 7);
+        if (row >= 0) {
+            if (!editFieldVisible(row)) {
+                setMsg("Este campo nao existe nesta geracao.", COL_RED);
+                *acted = 1;
+                return 0;
+            }
+            if (row != editSel) { editSel = row; cancelConfirm(); *acted = 1; return 0; }
+            return KEY_A;
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(7, TCH_H_LISTA), 80, 20)) return KEY_Y;  /* Restaurar */
+        if (touchDentro(px, py, 92, TCH_BOTOES_Y(7, TCH_H_LISTA), 64, 20)) return KEY_B; /* Voltar */
+        return 0;
+    case SCR_PICK: {
+        int page, start, i;
+        row = touchLinha(py, TCH_Y0, TCH_H_LISTA, 10);
+        if (row >= 0) {
+            page = (pickIdxCount > 0) ? pickSel / 10 : 0;
+            start = page * 10;
+            i = start + row;
+            if (i >= pickIdxCount) return 0;
+            if (i != pickSel) { pickSel = i; cancelConfirm(); *acted = 1; return 0; }
+            return KEY_A;
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(10, TCH_H_LISTA), 64, 20)) return KEY_Y;  /* Busca */
+        if (touchDentro(px, py, 76, TCH_BOTOES_Y(10, TCH_H_LISTA), 64, 20)) return KEY_X; /* Limpar */
+        if (touchDentro(px, py, 144, TCH_BOTOES_Y(10, TCH_H_LISTA), 64, 20)) return KEY_B; /* Voltar */
+        return 0;
+    }
+    case SCR_CLONE_DEST:
+        row = touchLinha(py, TCH_Y0, TCH_H_CURTA, 2);
+        if (row >= 0) {
+            if (row != cloneDestSel) { cloneDestSel = row; cancelConfirm(); *acted = 1; return 0; }
+            return KEY_A;
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(2, TCH_H_CURTA), 64, 20)) return KEY_B; /* Voltar */
+        return 0;
+    case SCR_CLONE_SLOT:
+        row = touchLinha(py, TCH_Y0, TCH_H_CURTA, 6);
+        if (row >= 0) {
+            if (row != cloneSlotSel) { cloneSlotSel = row; cancelConfirm(); *acted = 1; return 0; }
+            return KEY_A;
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(6, TCH_H_CURTA), 64, 20)) return KEY_B; /* Voltar */
+        return 0;
+    case SCR_AJUDA:
+        row = touchLinha(py, TCH_Y0, TCH_H_LISTA, AJUDA_N_TOPICOS + 1);
+        if (row >= 0) {
+            if (row != ajudaSel) { ajudaSel = row; cancelConfirm(); *acted = 1; return 0; }
+            return KEY_A;
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(AJUDA_N_TOPICOS + 1, TCH_H_LISTA), 64, 20)) return KEY_B; /* Voltar */
+        return 0;
+    case SCR_AJUDA_TEXTO:
+        if (touchDentro(px, py, 8, TCH_Y0, 64, 20)) return KEY_B; /* Voltar */
+        return 0;
+    case SCR_TM: {
+        int page, start, i;
+        row = touchLinha(py, TCH_Y0, TCH_H_LISTA, 10);
+        if (row >= 0) {
+            page = tmSel / 10;
+            start = page * 10;
+            i = start + row;
+            if (i >= 100) return 0;
+            if (i != tmSel) { tmSel = i; cancelConfirm(); *acted = 1; return 0; }
+            return 0; /* na lista de TMs o toque so seleciona */
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(10, TCH_H_LISTA), 64, 20)) return KEY_B; /* Voltar */
+        return 0;
+    }
+    default:
+        return 0;
+    }
+}
 
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
@@ -1675,6 +2121,17 @@ int main(int argc, char** argv) {
         hidScanInput();
         u32 kDown = hidKeysDown();
         int acted = 0;
+        /* Toque (PKSM: hidTouchRead a cada frame em Gui::mainLoop,
+         * 3ds/source/gui/gui.cpp): so vale no frame em que o toque
+         * comeca (KEY_TOUCH em kDown) — igual ao ClickButton do
+         * PKSM. handleTouch() pode sintetizar uma tecla (o 2o toque
+         * na linha selecionada equivale a A) ou so mudar a selecao
+         * (acted = 1). O toque complementa os botoes fisicos. */
+        if ((kDown & KEY_TOUCH) != 0) {
+            touchPosition touch;
+            hidTouchRead(&touch);
+            kDown |= handleTouch(&touch, &acted);
+        }
         /* Modal de busca por letra ativo na lista ou no seletor:
          * consome as teclas antes do tratamento normal da tela. */
         int inLetter = letterMode && (screen == SCR_LIST || screen == SCR_PICK);
