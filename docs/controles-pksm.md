@@ -6,10 +6,13 @@ leitura do repositório `FlagBrew/PKSM` (branch `master`, era v10.4.x),
 em 2026-12-06. Nada aqui foi inventado: cada linha da tabela tem a
 fonte no repo; o que não foi achado está marcado como "não achado".
 
-> Regra do usuário que prevalece sobre o PKSM: X = alternar lista
-> (Ver todos, Opção B), SELECT = espécies/formas, L/R = pular
-> geração, START = minimizar. Onde o PKSM faz diferente, a diferença
-> está anotada na tabela e na seção "Diferenças".
+> **Atualização 2026-12-12 (reformulação Opção A):** a grade e a
+> página usam os mesmos botões da Pokédex aprovada — D-pad/Circle
+> Pad move, A abre/edita, B volta, L/R rola a grade de página (na
+> página troca a variação), X espécies/formas na grade e clona na
+> página, Y busca, START menu do contexto, SELECT segurado ajuda.
+> A pesquisa abaixo é o registro histórico do mapeamento anterior
+> (X = Ver todos, SELECT = espécies/formas, L/R = geração).
 
 ## 1. Como o PKSM lê controles (regras globais)
 
