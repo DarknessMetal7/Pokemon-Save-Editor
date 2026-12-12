@@ -77,6 +77,19 @@ jobs:
           test "$(ls romfs/sprites | wc -l)" -eq 1025
           ls romfs/sprites | head -3
 
+      # Base 3+3 por jogo embutida no romfs (romfs/builds/builds.bin,
+      # ~1,07 MiB, CRC32 c05cf56a). O Makefile empacota o diretorio
+      # romfs/ inteiro no .3dsx e o makerom monta o do .cia, entao
+      # basta o arquivo estar no repo — aqui so conferimos que ele
+      # veio inteiro antes de compilar.
+      - name: Verificar base 3+3 (builds.bin)
+        run: |
+          set -e
+          test -f romfs/builds/builds.bin
+          test "$(stat -c%s romfs/builds/builds.bin)" -eq 1123980
+          python3 -c "import zlib,sys; d=open('romfs/builds/builds.bin','rb').read(); assert d[:4]==b'PKVB', 'magic'; print('builds.bin ok', len(d))"
+          ls -lh romfs/builds/builds.bin romfs/bgm.wav banner.wav
+
       - name: Build 3DSX e SMDH
         run: make
 
