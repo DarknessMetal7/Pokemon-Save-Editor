@@ -240,6 +240,10 @@ int savefile_generation(void) {
     return pksmcore_generation();
 }
 
+int savefile_version_id(void) {
+    return pksmcore_version_id();
+}
+
 int savefile_game_name(char* out, size_t n) {
     return pksmcore_game_name(out, n);
 }

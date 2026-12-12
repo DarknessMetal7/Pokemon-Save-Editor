@@ -88,6 +88,9 @@ int savefile_generation(void);
 /* Nome do jogo do save aberto (fonte: o Sav, nao a pasta).
  * 0 ok, -1 erro. */
 int savefile_game_name(char* out, size_t n);
+/* Codigo de versao do save aberto (pksmcore_version_id). 0 sem
+ * sessao. Liga o save ao grupo da base 3+3 sem adivinhar. */
+int savefile_version_id(void);
 /* Grava o buffer inteiro de volta. 0 ok, -1 erro. */
 int savefile_write(const char* path, const u8* buf, long size);
 /* Copia o save para "<path>.bak". 1 ok, 0 falhou. */

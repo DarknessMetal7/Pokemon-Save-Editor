@@ -924,6 +924,58 @@ extern "C" int pksmcore_game_name(char* out, size_t n)
     }
 }
 
+extern "C" int pksmcore_version_id(void)
+{
+    try
+    {
+        if (!g_sav)
+        {
+            return 0;
+        }
+        /* Valores fixos documentados em pksmcore_wrap.h (enum
+         * GameVersion do core no pin). Switch explicito em vez de
+         * cast: se o enum mudar num pin futuro, o codigo continua
+         * significando a mesma versao. */
+        switch (g_sav->version())
+        {
+        case pksm::GameVersion::S: return 1;
+        case pksm::GameVersion::R: return 2;
+        case pksm::GameVersion::E: return 3;
+        case pksm::GameVersion::FR: return 4;
+        case pksm::GameVersion::LG: return 5;
+        case pksm::GameVersion::HG: return 7;
+        case pksm::GameVersion::SS: return 8;
+        case pksm::GameVersion::D: return 10;
+        case pksm::GameVersion::P: return 11;
+        case pksm::GameVersion::Pt: return 12;
+        case pksm::GameVersion::W: return 20;
+        case pksm::GameVersion::B: return 21;
+        case pksm::GameVersion::W2: return 22;
+        case pksm::GameVersion::B2: return 23;
+        case pksm::GameVersion::X: return 24;
+        case pksm::GameVersion::Y: return 25;
+        case pksm::GameVersion::AS: return 26;
+        case pksm::GameVersion::OR: return 27;
+        case pksm::GameVersion::SN: return 30;
+        case pksm::GameVersion::MN: return 31;
+        case pksm::GameVersion::US: return 32;
+        case pksm::GameVersion::UM: return 33;
+        case pksm::GameVersion::RD: return 35;
+        case pksm::GameVersion::GN: return 36;
+        case pksm::GameVersion::BU: return 37;
+        case pksm::GameVersion::YW: return 38;
+        case pksm::GameVersion::GD: return 39;
+        case pksm::GameVersion::SV: return 40;
+        case pksm::GameVersion::C: return 41;
+        default: return 0;
+        }
+    }
+    catch (...)
+    {
+        return 0;
+    }
+}
+
 extern "C" uint32_t pksmcore_money_max(void)
 {
     try

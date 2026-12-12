@@ -21,6 +21,7 @@
 #include "listas_full.h"
 #include "enciclopedia.h"
 #include "sprite.h"
+#include "builds_db.h"
 #include "audio.h"
 
 /* Pokemon Save Editor V2 (PKSM-Core) - por Darkness Metal
@@ -34,22 +35,31 @@
  * re-assina o save (Gen 7), e o app verifica os checksums antes
  * de confirmar. Se o jogo recusar o save, restaure o .bak (Y).
  *
- * Listas COMPLETAS (source/listas_full.c, gerado): as 1025
- * especies (Gens 1-9) com builds semi-prontos (competitivo variacao
- * 1 + historia) e as 289 formas. O que nao e aceito no jogo
- * carregado fica SO DE VITRINE: aparece na lista com aura
- * vermelha, nao pode ser clonado nem escolhido na edicao. A tela
- * de edicao (X nos detalhes) deixa trocar os 4 golpes, a
- * habilidade, a nature e o item, escolhendo so entre opcoes
- * legais no jogo carregado (learnset real da especie, habilidades
- * possiveis, itens do jogo). O clone tem trava final em doClone().
+ * REFORMULACAO OPCAO A (estilo PKSM, igual a Pokedex aprovada):
+ * grade de toque 6x5 na tela de baixo (sprite grande + numero,
+ * barrinha lateral tocavel), selecionado grande na tela de cima e
+ * pagina do Pokemon com as 6 variacoes em cards. A base 3+3 por
+ * jogo (romfs:/builds/builds.bin, source/builds_db.c) traz, para
+ * cada especie legitima em cada um dos 16 grupos Gen 1-7, 3
+ * variacoes competitivas + 3 de historia legais naquele jogo.
+ * Sem save, da para navegar escolhendo o jogo (START na grade);
+ * com save, o jogo do contexto e o do save (versao lida pelo
+ * core, nunca adivinhada). Quem nao injeta no jogo do contexto
+ * aparece igual aos demais, so com CONTORNO VERMELHO na celula e
+ * nos cards, sem nenhum texto de selo na tela. A variacao focada
+ * preenche a tela de edicao legal (A na pagina: so golpes que o
+ * Pokemon aprende, habilidades possiveis e itens do jogo
+ * carregado) e o clone (X) passa pelos mesmos gates de sempre.
+ * As formas continuam com o build unico de listas_full.c.
  *
- * Interface grafica (citro2d) com SPRITES: a tela de cima mostra o
- * sprite do Pokemon selecionado (lista, detalhes do clone, time),
- * carregado do cartao SD sob demanda (ver source/sprite.c). Sem o
- * arquivo no SD, aparece um placeholder e tudo continua em texto.
- * A logica de save/clone/backup/checksum e a mesma da V2 de console:
- * so a forma de desenhar mudou (antes era PrintConsole). */
+ * Botoes na grade/pagina (mesmos da Pokedex): D-pad/Circle Pad
+ * move, A abre/edita, B volta, L/R rola a grade de pagina (na
+ * pagina, troca a variacao focada), X troca especies/formas (na
+ * pagina, clona), Y busca por letra, START menu de contexto,
+ * SELECT segurado ajuda. Toque: primeiro seleciona, segundo abre.
+ * Sprites EMBUTIDOS no romfs com a cor corrigida (bswap32 em
+ * source/sprite.c): cache da pagina da grade (30 pre-reduzidos a
+ * 48px) + sprite grande, ~544 KB, seguro no Old 3DS. */
 
 /* Cores citro2d (RGBA). Fundo escuro, como o Comparator. */
 #define COL_BG      C2D_Color32(0x0A, 0x10, 0x1C, 0xFF)
@@ -62,6 +72,11 @@
 #define COL_WHITE   C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF)
 #define COL_GRAY    C2D_Color32(0xB0, 0xB8, 0xC8, 0xFF)
 #define COL_DARK    COL_MAGENTA
+#define COL_PURPLE  C2D_Color32(0x93, 0x52, 0xFF, 0xFF)
+#define COL_VIOLET  C2D_Color32(0xC4, 0x84, 0xFF, 0xFF)
+#define COL_PANEL2  C2D_Color32(0x1B, 0x12, 0x36, 0xF2)
+#define COL_LINE    C2D_Color32(0x5B, 0x37, 0xA0, 0xFF)
+#define COL_BG2     C2D_Color32(0x07, 0x05, 0x18, 0xFF)
 #define COL_BALL    COL_YELLOW
 
 /* Layout: texto citro2d em escala 0.5 (~6.4 px por caractere, 13 px
@@ -80,7 +95,7 @@
 enum {
     SCR_MENU = 0, SCR_SAVES, SCR_PARTY, SCR_LIST, SCR_BUILD,
     SCR_CLONE_DEST, SCR_CLONE_SLOT, SCR_AJUDA, SCR_AJUDA_TEXTO, SCR_TM,
-    SCR_EDIT, SCR_PICK
+    SCR_EDIT, SCR_PICK, SCR_CONTEXTO
 };
 enum { CONF_NONE = 0, CONF_MONEY, CONF_LEVEL, CONF_SHINY, CONF_CLONE };
 
@@ -109,10 +124,25 @@ static int listFormas = 0; /* 0 = especies, 1 = formas */
 static int listIdx[1025]; /* posicao -> indice em ESPECIES_FULL/FORMAS_FULL */
 static int listIdxCount = 0;
 static char listSearch = 0; /* 0 = sem filtro, senao a letra 'A'..'Z' */
-static int listSoDoJogo = 1; /* Opcao B (Guigo, 2026-12-05): 1 = so os do jogo
- * carregado na lista; 0 = ver todos (o resto com aura de vitrine).
- * X alterna (so com save carregado). Sem save, o filtro nao se
- * aplica e a lista mostra tudo (a aura usa a visao Gen 7). */
+static int listSoDoJogo = 0; /* 0 = ver todos (padrao da Opcao A: quem
+ * nao injeta no jogo do contexto so ganha contorno vermelho);
+ * 1 = so os injetaveis no contexto (menu START da grade). */
+static int ctxJogoBrowse = 11; /* grupo navegado sem save (11 = B2W2) */
+static int contextoSel = 0;
+static int contextoRetorno = SCR_LIST;
+static int contextoJogos = 0; /* 1 = sublista dos 16 jogos */
+static int jogoSel = 11;
+/* Variacoes da pagina atual (3 competitivo + 3 historia da base,
+ * ou 2 builds antigos/1 de forma como reserva). */
+static BuildPokemon varBuilds[6];
+static BuildsDbInfo varInfos[6];
+static char varDesc[6][72];
+static int varCount = 0;
+static int varSel = 0;
+static int varJogo = -1;     /* grupo de onde vieram as variacoes */
+static int varInjetavel = 0; /* 1 = pode editar/clonar no contexto */
+static int gradeVersao = 0;  /* invalida o cache de sprites da grade */
+static int ajudaSelect = 0;  /* SELECT segurado: ajuda da tela */
 static int ajudaSel = 0;
 static int ajudaScroll = 0;
 static int tmSel = 0;
@@ -199,6 +229,27 @@ static int jogo_atual_gen(void) {
     return 7;
 }
 
+/* Grupo de jogos do contexto (0-15 da base 3+3): com save, o jogo
+ * do SAVE, pela versao que o core leu do conteudo
+ * (savefile_version_id -> builds_db_jogo_por_version); sem save, o
+ * grupo navegado (menu START da grade). -1 = save carregado mas
+ * versao nao reconhecida: nao adivinhamos o grupo para injetar
+ * (a grade continua consultavel e nada e clonado). */
+static int ctxJogo(void) {
+    if (curBuf && curGame) return builds_db_jogo_por_version(savefile_version_id());
+    return ctxJogoBrowse;
+}
+static int ctxGen(void) {
+    int j = ctxJogo();
+    if (builds_db_ok() && j >= 0) return builds_db_jogo_geracao(j);
+    return jogo_atual_gen();
+}
+static const char* ctxJogoNome(void) {
+    int j = ctxJogo();
+    if (j >= 0) return builds_db_jogo_nome(j);
+    return curGame ? curGame->name : "?";
+}
+
 /* Converte uma build da lista para o formato do shim (gate/clone).
  * Mesmos campos, sem nome/descricao (que sao so UI). */
 static void build_to_pksm(const BuildPokemon* b, PksmBuild* out) {
@@ -245,29 +296,6 @@ static int build_e_vitrine(const BuildPokemon* b, int gen) {
     return build_legal_em_gen(b, gen) ? 0 : 1;
 }
 
-/* Texto dos jogos de uma especie (bitmask de 7 bits JOGO_GEN1..7).
- * Ex.: "Gen 1 (GB VC) + Gen 2 (GBC VC)", "XY/ORAS (Gen 6)".
- * O buffer e estatico: o retorno so vale ate a proxima chamada. */
-static const char* jogos_txt(u8 jogos) {
-    static char buf[160];
-    static const char* const nomes[7] = {
-        "Gen 1 (GB VC)", "Gen 2 (GBC VC)", "Gen 3 (GBA VC)",
-        "Gen 4 (DS)", "Gen 5 (DS)", "XY/ORAS (Gen 6)", "SM/USUM (Gen 7)"
-    };
-    int g, pos = 0, first = 1;
-    buf[0] = '\0';
-    for (g = 0; g < 7; g++) {
-        if (jogos & (u8)(1 << g)) {
-            pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos,
-                            "%s%s", first ? "" : " + ", nomes[g]);
-            first = 0;
-            if (pos >= (int)sizeof(buf) - 1) break;
-        }
-    }
-    if (first) return "nenhum (vitrine)";
-    return buf;
-}
-
 /* ---------- desenho (citro2d) ---------- */
 
 static void drawTextLine(float x, float y, const char* text, u32 color) {
@@ -279,6 +307,56 @@ static void drawTextLine(float x, float y, const char* text, u32 color) {
     C2D_DrawText(&t, C2D_WithColor, x, y, 0.5f, 0.5f, 0.5f, color);
 }
 
+/* Texto em escala livre e centralizado (padrao da Pokedex). */
+static float larguraTexto(const char* texto, float escala) {
+    C2D_Text tx;
+    float w = 0.0f, h = 0.0f;
+    if (textBuf == NULL || texto == NULL) return 0.0f;
+    C2D_TextBufClear(textBuf);
+    C2D_TextParse(&tx, textBuf, texto);
+    C2D_TextOptimize(&tx);
+    C2D_TextGetDimensions(&tx, escala, escala, &w, &h);
+    return w;
+}
+static void drawTextEscala(float x, float y, const char* texto, float escala, u32 cor) {
+    C2D_Text tx;
+    if (textBuf == NULL || texto == NULL || texto[0] == '\0') return;
+    C2D_TextBufClear(textBuf);
+    C2D_TextParse(&tx, textBuf, texto);
+    C2D_TextOptimize(&tx);
+    C2D_DrawText(&tx, C2D_WithColor, x, y, 0.75f, escala, escala, cor);
+}
+static void drawTextCentro(float cx, float y, const char* texto, float escala, u32 cor) {
+    drawTextEscala(cx - larguraTexto(texto, escala) / 2.0f, y, texto, escala, cor);
+}
+static void drawTextCentroFit(float cx, float y, const char* texto, float maxW,
+                              float escala, u32 cor) {
+    while (escala > 0.30f && larguraTexto(texto, escala) > maxW) escala -= 0.03f;
+    drawTextCentro(cx, y, texto, escala, cor);
+}
+static void drawTextFitEsq(float x, float y, const char* texto, float maxW,
+                           float escala, u32 cor) {
+    while (escala > 0.28f && larguraTexto(texto, escala) > maxW) escala -= 0.03f;
+    drawTextEscala(x, y, texto, escala, cor);
+}
+static void drawCabecalho(float largura, const char* titulo, const char* sub) {
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.15f, largura, 34.0f,
+                      C2D_Color32(0x0D, 0x08, 0x1F, 0xF5));
+    C2D_DrawRectSolid(0.0f, 34.0f, 0.15f, largura, 2.0f, COL_PURPLE);
+    drawTextFitEsq(10.0f, 6.0f, titulo,
+                   largura - 20.0f - ((sub && sub[0]) ? larguraTexto(sub, 0.45f) + 12.0f : 0.0f),
+                   0.62f, COL_WHITE);
+    if (sub && sub[0])
+        drawTextEscala(largura - 10.0f - larguraTexto(sub, 0.45f), 10.0f, sub,
+                       0.45f, COL_GRAY);
+}
+static void drawRodape(float largura, const char* texto, u32 cor) {
+    C2D_DrawRectSolid(0.0f, 218.0f, 0.15f, largura, 22.0f,
+                      C2D_Color32(0x0B, 0x07, 0x1B, 0xF5));
+    C2D_DrawRectSolid(0.0f, 218.0f, 0.15f, largura, 1.0f, COL_LINE);
+    drawTextCentroFit(largura / 2.0f, 221.0f, texto, largura - 12.0f, 0.42f, cor);
+}
+
 /* Contorno retangular fino (4 retangulos). */
 static void drawRectOutline(float x, float y, float w, float h, float t, u32 color) {
     C2D_DrawRectSolid(x, y, 0.6f, w, t, color);
@@ -287,18 +365,24 @@ static void drawRectOutline(float x, float y, float w, float h, float t, u32 col
     C2D_DrawRectSolid(x + w - t, y, 0.6f, t, h, color);
 }
 
-/* Aura vermelha de showcase: 3 contornos concentricos ao redor do
- * quadro (x, y, w, h) — externo translucido, meio, interno vivo.
- * So aparece nos showcase; injetaveis continuam com o visual
- * normal. Nas listas de opcoes (seletor) nao ha quadro de sprite,
- * entao o equivalente e a linha em vermelho + "(vitrine)". */
+/* Painel com borda (padrao da Pokedex). */
+static void drawPainel(float x, float y, float w, float h, u32 fill, u32 borda) {
+    C2D_DrawRectSolid(x, y, 0.2f, w, h, fill);
+    drawRectOutline(x, y, w, h, 1.0f, borda);
+}
+static void drawBotaoGrade(float x, float y, float w, float h,
+                           const char* rotulo, int ativo) {
+    drawPainel(x, y, w, h, ativo ? COL_PURPLE : COL_PANEL2,
+               ativo ? COL_CYAN : COL_LINE);
+    drawTextCentroFit(x + w / 2.0f, y + h / 2.0f - 7.0f, rotulo, w - 6.0f,
+                      0.48f, COL_WHITE);
+}
+
+/* Contorno vermelho: UNICO sinal de que nao injeta no jogo do
+ * contexto (celula da grade, quadro do sprite grande, card da
+ * variacao, linha do seletor). Sem texto de selo na tela. */
 static void drawAuraVermelha(float x, float y, float w, float h) {
-    drawRectOutline(x - 5.0f, y - 5.0f, w + 10.0f, h + 10.0f, 1.0f,
-                    C2D_Color32(0xFF, 0x55, 0x55, 0x66));
-    drawRectOutline(x - 3.0f, y - 3.0f, w + 6.0f, h + 6.0f, 2.0f,
-                    C2D_Color32(0xFF, 0x44, 0x44, 0xBB));
-    drawRectOutline(x - 1.0f, y - 1.0f, w + 2.0f, h + 2.0f, 2.0f,
-                    C2D_Color32(0xFF, 0x22, 0x22, 0xFF));
+    drawRectOutline(x, y, w, h, 2.0f, C2D_Color32(0xFF, 0x22, 0x22, 0xFF));
 }
 
 /* Escreve `texto` quebrado em linhas de no maximo `maxChars`
@@ -357,34 +441,26 @@ static void drawLinesFrom(const char* text, int from, int count, float x, float 
 
 /* ---------- lista de especies/formas (indice filtrado) ---------- */
 
-/* Reconstroi listIdx[] a partir da visao atual (especies/formas),
- * do tipo (competitivo/historia) e do filtro por letra. Com
- * listSoDoJogo (padrao, Opcao B) E save carregado, fora so as
- * entradas do jogo carregado: o mesmo teste de listEntryVitrine()
- * (bit da geracao em ESPECIES_FULL/FORMAS_FULL.jogos; forma sem
- * build de clone nunca entra). Sem save nao ha jogo para filtrar:
- * a lista mostra tudo, como antes. */
+/* 1 se a entrada da posicao `pos` injeta no jogo do contexto.
+ * Especies: legitimidade da base 3+3 naquele grupo (sem base, o
+ * bit da geracao de listas_full). Formas: build de clone + bit da
+ * geracao do contexto. Save com versao nao reconhecida: nada
+ * injeta (nao adivinhamos o grupo). */
+static int entradaInjetavel(int pos);
 static void rebuildListIndex(void) {
     int i, n = 0;
     int total = listFormas ? FORMAS_FULL_COUNT : ESPECIES_FULL_COUNT;
-    u8 bit = (u8)(1 << (jogo_atual_gen() - 1));
-    /* Opcao B, requisito 4: o filtro so vale com save carregado. */
-    int soDoJogo = listSoDoJogo && curBuf && curGame;
     for (i = 0; i < total; i++) {
         const char* nome = listFormas ? FORMAS_FULL[i].nome : ESPECIES_FULL[i].nome;
         if (listSearch && nome[0] != listSearch) continue;
-        if (soDoJogo) {
-            if (listFormas) {
-                if (!FORMAS_FULL[i].clonavel || !(FORMAS_FULL[i].jogos & bit)) continue;
-            } else {
-                if (!(ESPECIES_FULL[i].jogos & bit)) continue;
-            }
-        }
-        listIdx[n++] = i;
+        listIdx[n] = i;
+        if (listSoDoJogo && !entradaInjetavel(n)) continue;
+        n++;
     }
     listIdxCount = n;
     if (listSel >= n) listSel = (n > 0) ? n - 1 : 0;
     if (listSel < 0) listSel = 0;
+    gradeVersao++;
 }
 
 /* Build da entrada na posicao `pos` (NULL se invalida). Na visao
@@ -413,25 +489,24 @@ static const char* listEntryName(int pos) {
     return listFormas ? FORMAS_FULL[i].nome : ESPECIES_FULL[i].nome;
 }
 
-/* Vitrine da ENTRADA da lista na geracao atual (bit 1 << (gen-1)).
- * Visao de especies: usa esp->jogos (a especie existe na geracao?).
- * Visao de formas: so a forma clonavel e com o bit da geracao
- * passa; forma sem build de clone e sempre vitrine (info, aura
- * vermelha, sem clone). A vitrine do BUILD (detalhes/doClone) e
- * outra coisa: build_e_vitrine() sobre o build (possivelmente
- * editado). */
-static int listEntryVitrine(int pos) {
-    int i;
-    u8 bit = (u8)(1 << (jogo_atual_gen() - 1));
-    if (pos < 0 || pos >= listIdxCount) return 1;
+static int entradaInjetavel(int pos) {
+    int i, j;
+    u8 bit;
+    if (pos < 0 || pos >= listIdxCount) return 0;
     i = listIdx[pos];
+    if (curBuf && curGame && ctxJogo() < 0) return 0;
     if (listFormas) {
-        if (i < 0 || i >= FORMAS_FULL_COUNT) return 1;
-        if (!FORMAS_FULL[i].clonavel) return 1;
-        return (FORMAS_FULL[i].jogos & bit) == 0;
+        if (i < 0 || i >= FORMAS_FULL_COUNT) return 0;
+        if (!FORMAS_FULL[i].clonavel) return 0;
+        bit = (u8)(1 << (ctxGen() - 1));
+        return (FORMAS_FULL[i].jogos & bit) != 0;
     }
-    if (i < 0 || i >= ESPECIES_FULL_COUNT) return 1;
-    return (ESPECIES_FULL[i].jogos & bit) == 0;
+    if (i < 0 || i >= ESPECIES_FULL_COUNT) return 0;
+    j = ctxJogo();
+    if (builds_db_ok() && j >= 0)
+        return builds_db_legitimo(j, ESPECIES_FULL[i].dex);
+    bit = (u8)(1 << (ctxGen() - 1));
+    return (ESPECIES_FULL[i].jogos & bit) != 0;
 }
 
 /* Forma da entrada selecionada (NULL na visao de especies). */
@@ -447,50 +522,86 @@ static const BuildPokemon* curBuild(void) {
     return listEntryBuild(listSel);
 }
 
-/* Build efetivo para detalhes/clone: a copia editada, se houver. */
+/* Build efetivo para detalhes/clone: a copia editada, se houver;
+ * senao a variacao focada da pagina. */
 static const BuildPokemon* effectiveBuild(void) {
     if (editDirty) return &editBuild;
+    if (varCount > 0 && varSel >= 0 && varSel < varCount)
+        return &varBuilds[varSel];
     return curBuild();
 }
 
-/* Nome da regiao por geracao, para o cabecalho da lista (Opcao B):
- * "Lista — Unova (649)" filtrada, "Lista — Todos (1025)" completa. */
-static const char* GEN_REGIAO[8] = {
-    "", "Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola"
-};
-
-/* Contagens do cabecalho da lista no jogo atual. */
-static void contarLista(int* total, int* clon, int* vitr) {
-    int gen = jogo_atual_gen();
-    u8 bit = (u8)(1 << (gen - 1));
-    int i, c = 0, t;
+/* Carrega as variacoes da entrada selecionada para a pagina.
+ * Especies com a base 3+3: 6 variacoes do jogo do contexto; se a
+ * especie nao injeta nele, as 6 do primeiro jogo em que ela e
+ * legitima, so para consulta (cards com contorno vermelho, sem
+ * editar/clonar — o cabecalho da pagina diz de qual jogo sao).
+ * Formas e reserva sem base: builds de listas_full.c (1 forma ou
+ * competitivo+historia). Chamado ao abrir a pagina, ao trocar o
+ * contexto e ao escolher o save de um clone pendente (revalida
+ * jogo/especie/variacao antes de liberar a escrita). */
+static void carregarVariacoes(void) {
+    int dex = listEntryDex(listSel);
+    int i;
+    varCount = 0;
+    varJogo = -1;
+    varInjetavel = 0;
+    if (!listFormas && builds_db_ok() && dex >= 1 && dex <= 1025) {
+        int j = ctxJogo();
+        if (j >= 0 && builds_db_legitimo(j, dex)) {
+            varJogo = j;
+            varInjetavel = 1;
+        } else {
+            varJogo = builds_db_primeiro_jogo_legitimo(dex);
+            varInjetavel = 0;
+        }
+        if (varJogo >= 0) {
+            for (i = 0; i < 6; i++) {
+                if (!builds_db_ler(varJogo, dex, i, &varBuilds[i], &varInfos[i]))
+                    break;
+                varBuilds[i].name = ESPECIES_FULL[dex - 1].nome;
+                snprintf(varDesc[i], sizeof(varDesc[i]), "%s %d - %s (%s)",
+                         i < 3 ? "Competitivo" : "Historia",
+                         (i % 3) + 1, varInfos[i].papel, varInfos[i].origem);
+                varBuilds[i].desc = varDesc[i];
+                varCount++;
+            }
+            if (varCount == 6) {
+                if (varSel >= varCount) varSel = 0;
+                return;
+            }
+            varCount = 0;
+            varInjetavel = 0;
+        }
+    }
+    /* Reserva: formas (1 build) ou especies sem a base (2 builds). */
     if (listFormas) {
-        t = FORMAS_FULL_COUNT;
-        for (i = 0; i < t; i++)
-            if (FORMAS_FULL[i].clonavel && (FORMAS_FULL[i].jogos & bit)) c++;
-    } else {
-        t = ESPECIES_FULL_COUNT;
-        for (i = 0; i < t; i++)
-            if (ESPECIES_FULL[i].jogos & bit) c++;
+        const FormaFull* f = curForm();
+        if (f) {
+            varBuilds[0] = f->build;
+            memset(&varInfos[0], 0, sizeof(varInfos[0]));
+            varInfos[0].papel = "Forma";
+            varInfos[0].origem = "curado";
+            snprintf(varDesc[0], sizeof(varDesc[0]), "%s", f->nome);
+            varBuilds[0].desc = varDesc[0];
+            varCount = 1;
+        }
+    } else if (dex >= 1 && dex <= 1025) {
+        varBuilds[0] = ESPECIES_FULL[dex - 1].comp;
+        varBuilds[1] = ESPECIES_FULL[dex - 1].hist;
+        for (i = 0; i < 2; i++) {
+            memset(&varInfos[i], 0, sizeof(varInfos[i]));
+            varInfos[i].papel = i == 0 ? "Competitivo" : "Historia";
+            varInfos[i].origem = "sugestao";
+            varInfos[i].modo_var = i == 0 ? 0 : 3;
+            snprintf(varDesc[i], sizeof(varDesc[i]), "%s",
+                     varBuilds[i].desc ? varBuilds[i].desc : "");
+            varBuilds[i].desc = varDesc[i];
+        }
+        varCount = 2;
     }
-    *total = t; *clon = c; *vitr = t - c;
-}
-
-/* L/R: pula para a primeira entrada da proxima/anterior geracao
- * (fronteiras em GEN_STARTS). Com filtro de letra ativo, pula para
- * a primeira entrada filtrada daquela geracao. */
-static void listJumpGen(int dir) {
-    int curDex, curGen = 0, g, target, i, pos = -1;
-    if (listIdxCount == 0) return;
-    curDex = listEntryDex(listSel);
-    for (g = 0; g < 9; g++) if (GEN_STARTS[g] <= curDex) curGen = g;
-    if (dir > 0) target = (curGen + 1 < 9) ? GEN_STARTS[curGen + 1] : GEN_STARTS[0];
-    else target = (curGen - 1 >= 0) ? GEN_STARTS[curGen - 1] : GEN_STARTS[8];
-    for (i = 0; i < listIdxCount; i++) {
-        if (listEntryDex(i) >= target) { pos = i; break; }
-    }
-    if (pos < 0) pos = listIdxCount - 1;
-    if (pos >= 0) listSel = pos;
+    varInjetavel = entradaInjetavel(listSel);
+    if (varSel >= varCount) varSel = 0;
 }
 
 /* ---------- edicao de build / seletor ---------- */
@@ -582,8 +693,12 @@ static void buildPickOptions(void) {
     pickCount = 0; pickSel = 0; pickSearch = 0;
     if (b->species < 1 || b->species > 1025) { rebuildPickIndex(); return; }
     if (pickField <= 3) {
-        u32 start = LEARN_OFFSET[b->species];
-        u32 end = LEARN_OFFSET[b->species + 1];
+        /* LEARN_OFFSET[k] = fim do bloco da especie k (cumulativo);
+         * o bloco da especie dex e [OFFSET[dex-1], OFFSET[dex]).
+         * Ler [dex]..[dex+1] pegava o learnset da especie SEGUINTE
+         * (ex.: Charizard mostrava os golpes do Squirtle). */
+        u32 start = LEARN_OFFSET[b->species - 1];
+        u32 end = LEARN_OFFSET[b->species];
         for (i = (int)start; i < (int)end && n < 400; i++) {
             u32 entry = LEARN_MOVES[i];
             u16 mv = (u16)(entry & 0x1FFF);
@@ -634,7 +749,9 @@ static void buildPickOptions(void) {
         } else {
             if (esp->hab1) { pickOpts[n].id = esp->hab1; pickOpts[n].vitrine = habilidade_legal_em_gen(esp->hab1, gen) ? 0 : 1; pickOpts[n].slot = 0; n++; }
             if (esp->hab2) { pickOpts[n].id = esp->hab2; pickOpts[n].vitrine = habilidade_legal_em_gen(esp->hab2, gen) ? 0 : 1; pickOpts[n].slot = 1; n++; }
-            if (esp->hab_oculta) { pickOpts[n].id = esp->hab_oculta; pickOpts[n].vitrine = habilidade_legal_em_gen(esp->hab_oculta, gen) ? 0 : 1; pickOpts[n].slot = 2; n++; }
+            /* Oculta nao existe em Gen 3/4 (o shim recusa): contorno
+             * vermelho e nao selecionavel nessas geracoes. */
+            if (esp->hab_oculta) { pickOpts[n].id = esp->hab_oculta; pickOpts[n].vitrine = (gen >= 5 && habilidade_legal_em_gen(esp->hab_oculta, gen)) ? 0 : 1; pickOpts[n].slot = 2; n++; }
         }
     } else if (pickField == 5) {
         /* Gen 1/2 nao tem nature: sem opcoes (o campo nem abre). */
@@ -711,6 +828,7 @@ static u16 spriteDexAtual(void) {
     switch (screen) {
     case SCR_LIST:
     case SCR_BUILD:
+    case SCR_CONTEXTO:
     case SCR_CLONE_DEST:
     case SCR_CLONE_SLOT:
         return (u16)listEntryDex(listSel);
@@ -756,6 +874,111 @@ static void drawSpriteOuPlaceholder(float x, float y, float px) {
         C2D_DrawCircleSolid(cx, cy, 0.45f, r * 0.8f, C2D_Color32(0x0A, 0x10, 0x1C, 0xFF));
         drawTextLine(cx - 3.0f, cy + 5.0f, "?", COL_WHITE);
     }
+}
+
+/* --- Grade 6x5 (Opcao A, geometria identica a da Pokedex) --- */
+#define GRID_COLS 6
+#define GRID_ROWS 5
+#define GRID_PER_PAGE (GRID_COLS * GRID_ROWS)
+#define GRADE_X0 3.0f
+#define GRADE_Y0 26.0f
+#define GRADE_CW 50.0f
+#define GRADE_CH 37.0f
+#define GRADE_CELL_W 48.0f
+#define GRADE_CELL_H 35.0f
+#define GRADE_SPRITE_TAM 40.0f
+#define BARRA_X 305.0f
+#define BARRA_Y GRADE_Y0
+#define BARRA_W 11.0f
+#define BARRA_H (GRID_ROWS * GRADE_CH - 2.0f)
+static Sprite gradeSprites[GRID_PER_PAGE];
+static int gradeSpritesPagina = -1;
+static int gradeSpritesVersao = -1;
+
+static int gradePaginaAtual(void) {
+    if (listIdxCount <= 0) return 0;
+    return listSel / GRID_PER_PAGE;
+}
+static int gradeTotalPaginas(void) {
+    if (listIdxCount <= 0) return 1;
+    return (listIdxCount + GRID_PER_PAGE - 1) / GRID_PER_PAGE;
+}
+static void retCelula(int i, float* x, float* y) {
+    *x = GRADE_X0 + (float)(i % GRID_COLS) * GRADE_CW;
+    *y = GRADE_Y0 + (float)(i / GRID_COLS) * GRADE_CH;
+}
+/* Botoes da grade: Buscar / Jogo / Formas / Ajuda. */
+static void retBotaoGrade(int i, float* x, float* y, float* w, float* h) {
+    *x = 5.0f + (float)i * 78.0f; *y = 214.0f; *w = 74.0f; *h = 22.0f;
+}
+
+/* Cache da pagina da grade: 30 sprites pre-reduzidos a 48px
+ * (textura 64x64 = 16 KB cada, ~480 KB). So recarrega quando a
+ * pagina ou a lista (busca/filtro/contexto) muda — mover o cursor
+ * dentro da pagina nao decodifica nada. Chamado ANTES do frame. */
+static void carregarPaginaGrade(void) {
+    int pagina = gradePaginaAtual();
+    int base, i;
+    if (gradeSpritesPagina == pagina && gradeSpritesVersao == gradeVersao)
+        return;
+    for (i = 0; i < GRID_PER_PAGE; i++) sprite_liberar(&gradeSprites[i]);
+    base = pagina * GRID_PER_PAGE;
+    for (i = 0; i < GRID_PER_PAGE; i++) {
+        int pos = base + i;
+        if (pos >= listIdxCount) break;
+        sprite_carregar_reduzido((u16)listEntryDex(pos), &gradeSprites[i], 48);
+    }
+    gradeSpritesPagina = pagina;
+    gradeSpritesVersao = gradeVersao;
+}
+static const Sprite* spriteDaGrade(int pos) {
+    int idx;
+    if (gradeSpritesPagina != gradePaginaAtual() ||
+        gradeSpritesVersao != gradeVersao) return NULL;
+    idx = pos - gradeSpritesPagina * GRID_PER_PAGE;
+    if (idx < 0 || idx >= GRID_PER_PAGE) return NULL;
+    if (!gradeSprites[idx].ok) return NULL;
+    return &gradeSprites[idx];
+}
+
+/* Desenha um sprite centrado em (cx, cy) com o maior lado = tam,
+ * ou um emblema simples quando nao ha sprite. */
+static void drawSpriteCentrado(const Sprite* sp, float cx, float cy, float tam) {
+    if (sp != NULL && sp->ok && sp->img.tex != NULL && sp->img.subtex != NULL) {
+        float w = sp->img.subtex->width;
+        float h = sp->img.subtex->height;
+        float maior = (w > h) ? w : h;
+        float s = (maior > 0.0f) ? tam / maior : 1.0f;
+        C2D_DrawImageAt(sp->img, cx - (w * s) / 2.0f, cy - (h * s) / 2.0f,
+                        0.6f, NULL, s, s);
+        return;
+    }
+    C2D_DrawCircleSolid(cx, cy, 0.6f, tam / 2.0f,
+                        C2D_Color32(0x28, 0x3C, 0x5A, 0xFF));
+    C2D_DrawCircleSolid(cx, cy, 0.65f, tam * 0.4f, COL_BG2);
+    drawTextCentro(cx, cy - 6.0f, "?", 0.5f, COL_WHITE);
+}
+
+/* Rola a grade para a pagina pedida (L/R e barrinha), mantendo a
+ * celula dentro da pagina. */
+static void rolarGrade(int deltaPaginas) {
+    int pagina, pos;
+    if (listIdxCount <= 0) return;
+    pagina = gradePaginaAtual() + deltaPaginas;
+    if (pagina < 0) pagina = 0;
+    if (pagina >= gradeTotalPaginas()) pagina = gradeTotalPaginas() - 1;
+    pos = pagina * GRID_PER_PAGE + (listSel % GRID_PER_PAGE);
+    if (pos >= listIdxCount) pos = listIdxCount - 1;
+    listSel = pos;
+}
+static void gradeIrParaPagina(int pagina) {
+    int pos;
+    if (listIdxCount <= 0) return;
+    if (pagina < 0) pagina = 0;
+    if (pagina >= gradeTotalPaginas()) pagina = gradeTotalPaginas() - 1;
+    pos = pagina * GRID_PER_PAGE + (listSel % GRID_PER_PAGE);
+    if (pos >= listIdxCount) pos = listIdxCount - 1;
+    listSel = pos;
 }
 
 static void freeCurSave(void) {
@@ -994,8 +1217,22 @@ static int doClone(const BuildPokemon* b, int dest, int slot) {
      * detalhes ja recusa antes, mas esta trava protege todos os
      * caminhos que chegam aqui. Nao escreve nada. */
     if (build_e_vitrine(b, jogo_atual_gen())) {
-        setMsg("So de vitrine neste jogo. Nao pode clonar.", COL_RED);
+        setMsg("Nao da pra injetar neste jogo. Nao clonei.", COL_RED);
         return -1;
+    }
+    /* Trava da base 3+3: a especie precisa ser legitima no grupo
+     * do save (versao lida pelo core). Versao nao reconhecida ou
+     * especie fora do grupo: recusa sem escrever nada. */
+    if (builds_db_ok()) {
+        int jogoSave = builds_db_jogo_por_version(savefile_version_id());
+        if (jogoSave < 0) {
+            setMsg("Nao reconheci a versao exata do save. Nao clonei.", COL_RED);
+            return -1;
+        }
+        if (!builds_db_legitimo(jogoSave, b->species)) {
+            setMsg("Nao da pra injetar neste jogo. Nao clonei.", COL_RED);
+            return -1;
+        }
     }
     /* O save so e "conhecido" de verdade quando o core o reconheceu
      * pelo conteudo (loadSave ok). Pasta sem Title ID conhecido
@@ -1138,11 +1375,10 @@ static void drawTop(void) {
         {
             const char* items[] = {
                 "Meus Saves (editar time e dinheiro)",
-                "Lista COMPETITIVO (clonar p/ o save)",
-                "Lista HISTORIA / POS-GAME (clonar)",
+                "Pokemon (grade e variacoes 3+3)",
                 "Enciclopedia / Ajuda"
             };
-            for (i = 0; i < 4; i++) {
+            for (i = 0; i < 3; i++) {
                 snprintf(buf, sizeof(buf), "%s %s", (i == menuSel) ? ">" : " ", items[i]);
                 drawTextLine(8.0f, 45.0f + (float)i * (float)TOP_STEP, buf,
                              (i == menuSel) ? COL_GREEN : COL_WHITE);
@@ -1150,10 +1386,10 @@ static void drawTop(void) {
             /* Musica de fundo (PKSM 6.x, Mewmore): A muta/desmuta.
              * Nao conflita com nenhum controle (A confirma aqui). */
             snprintf(buf, sizeof(buf), "%s Musica: %s",
-                     (menuSel == 4) ? ">" : " ",
+                     (menuSel == 3) ? ">" : " ",
                      audio_is_muted() ? "desligada" : "ligada");
-            drawTextLine(8.0f, 45.0f + 4.0f * (float)TOP_STEP, buf,
-                         (menuSel == 4) ? COL_GREEN : COL_WHITE);
+            drawTextLine(8.0f, 45.0f + 3.0f * (float)TOP_STEP, buf,
+                         (menuSel == 3) ? COL_GREEN : COL_WHITE);
         }
         drawTextLine(8.0f, 110.0f, sep, COL_GRAY);
         drawTextLine(8.0f, 123.0f, "Gen 1-7: VC, DS e 3DS (ver enciclopedia)", COL_YELLOW);
@@ -1252,175 +1488,252 @@ static void drawTop(void) {
         drawSpriteOuPlaceholder(300.0f, 6.0f, 88.0f);
         break;
     case SCR_LIST: {
-        int page, start, end, pages, total, clon, vitr;
-        if (listFormas) drawTextLine(8.0f, 6.0f, "LISTA FORMAS", COL_DARK);
-        else drawTextLine(8.0f, 6.0f, (listType == 0) ? "LISTA COMPETITIVO" : "LISTA HISTORIA / POS-GAME", COL_DARK);
-        /* Jogo atual + filtro de letra. */
-        if (curBuf && curGame) snprintf(buf, sizeof(buf), "Jogo: %s (Gen %d)", curGame->name, curGame->gen);
-        else snprintf(buf, sizeof(buf), "Sem save — visao Gen 7");
-        if (listSearch) {
-            char tmp[192];
-            snprintf(tmp, sizeof(tmp), "%s  Filtro: %c", buf, listSearch);
-            snprintf(buf, sizeof(buf), "%s", tmp);
-        }
-        truncLine(buf, buf, 60);
-        drawTextLine(8.0f, 19.0f, buf, COL_WHITE);
-        contarLista(&total, &clon, &vitr);
-        page = (listIdxCount > 0) ? listSel / 10 : 0;
-        pages = (listIdxCount + 9) / 10;
-        if (pages < 1) pages = 1;
-        /* Cabecalho da visao (Opcao B) + o botao do toggle, desenhado
-         * na propria tela da lista: "Lista — Unova (649) — Pag 1/65 —
-         * X: Ver todos" filtrada, "Lista — Todos (1025) — Pag 1/103 —
-         * X: So do jogo" completa. Sem save o filtro nao se aplica e
-         * a visao e sempre a completa. */
-        if (listSoDoJogo && curBuf && curGame) {
-            if (listFormas)
-                snprintf(buf, sizeof(buf), "Lista — %s (%d formas) — Pag %d/%d — X: Ver todos",
-                         GEN_REGIAO[jogo_atual_gen()], listIdxCount, page + 1, pages);
-            else
-                snprintf(buf, sizeof(buf), "Lista — %s (%d) — Pag %d/%d — X: Ver todos",
-                         GEN_REGIAO[jogo_atual_gen()], listIdxCount, page + 1, pages);
-        } else if (listFormas)
-            snprintf(buf, sizeof(buf), "Lista — Todos (%d formas) — Pag %d/%d — X: So do jogo",
-                     total, page + 1, pages);
+        /* Opcao A: selecionado grande em cima, grade embaixo. */
+        char sub[96];
+        int dex = listEntryDex(listSel);
+        const EspecieFull* esp =
+            (dex >= 1 && dex <= 1025) ? &ESPECIES_FULL[dex - 1] : NULL;
+        if (curBuf && curGame)
+            snprintf(sub, sizeof(sub), "%s - save carregado", ctxJogoNome());
         else
-            snprintf(buf, sizeof(buf), "Lista — Todos (%d) — Pag %d/%d — X: So do jogo",
-                     total, page + 1, pages);
-        drawTextLine(8.0f, 32.0f, buf, COL_WHITE);
-        start = page * 10; end = start + 10;
-        if (end > listIdxCount) end = listIdxCount;
-        for (i = start; i < end; i++) {
-            float y1 = 45.0f + (float)(i - start) * (float)TOP_STEP;
-            int vit = listEntryVitrine(i);
-            snprintf(buf, sizeof(buf), "%s #%04d %s", (i == listSel) ? ">" : " ",
-                     listEntryDex(i), listEntryName(i));
-            truncLine(buf, buf, 44);
-            drawTextLine(8.0f, y1, buf, (i == listSel) ? COL_GREEN : COL_WHITE);
-            if (vit) {
-                /* "[VITRINE]" em vermelho apos o nome (~6.4 px/char). */
-                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
-                drawTextLine(sx, y1, "[VITRINE]", COL_RED);
+            snprintf(sub, sizeof(sub), "%s - sem save", ctxJogoNome());
+        drawCabecalho(400.0f, listFormas ? "Formas" : "Pokemon - grade", sub);
+        if (listIdxCount == 0 || dex == 0) {
+            drawPainel(10.0f, 44.0f, 380.0f, 164.0f, COL_PANEL, COL_PURPLE);
+            drawTextCentro(200.0f, 96.0f, "Nenhum Pokemon encontrado.", 0.6f, COL_YELLOW);
+            drawTextCentro(200.0f, 124.0f,
+                           listSearch ? "Y busca outra letra, X limpa o filtro."
+                                      : "START abre o menu do contexto.",
+                           0.48f, COL_GRAY);
+            drawRodape(400.0f, msg[0] ? msg : "Y: buscar   START: menu   B: voltar",
+                       msg[0] ? msgColor : COL_GRAY);
+            break;
+        }
+        /* Painel esquerdo: sprite grande + numero + nome + tipos.
+         * Contorno vermelho no quadro = nao injeta neste jogo. */
+        drawPainel(10.0f, 44.0f, 140.0f, 164.0f, COL_PANEL, COL_PURPLE);
+        C2D_DrawCircleSolid(80.0f, 99.0f, 0.25f, 45.0f,
+                            C2D_Color32(0x2A, 0x19, 0x52, 0xFF));
+        drawSpriteCentrado(&curSprite, 80.0f, 99.0f, 88.0f);
+        if (!entradaInjetavel(listSel))
+            drawAuraVermelha(10.0f, 44.0f, 140.0f, 164.0f);
+        snprintf(buf, sizeof(buf), "#%04d", dex);
+        drawTextCentro(80.0f, 148.0f, buf, 0.48f, COL_CYAN);
+        drawTextCentroFit(80.0f, 163.0f, listEntryName(listSel), 132.0f,
+                          0.66f, COL_WHITE);
+        if (esp) {
+            if (esp->tipo2 == 0xFF)
+                snprintf(buf, sizeof(buf), "%s", TIPO_NOMES[esp->tipo1]);
+            else
+                snprintf(buf, sizeof(buf), "%s / %s",
+                         TIPO_NOMES[esp->tipo1], TIPO_NOMES[esp->tipo2]);
+            drawTextCentro(80.0f, 188.0f, buf, 0.48f, COL_VIOLET);
+        }
+        if (listFormas)
+            drawTextCentro(80.0f, 203.0f, "(sprite da especie base)", 0.34f, COL_GRAY);
+        /* Painel direito: contexto e o que a pagina oferece. */
+        drawPainel(160.0f, 44.0f, 230.0f, 164.0f, COL_PANEL, COL_LINE);
+        drawTextEscala(175.0f, 50.0f, "Jogo do contexto", 0.48f, COL_GRAY);
+        drawTextFitEsq(175.0f, 68.0f, ctxJogoNome(), 204.0f, 0.55f, COL_WHITE);
+        snprintf(buf, sizeof(buf), "Gen %d%s", ctxGen(),
+                 (curBuf && curGame) ? " (do save)" : " (navegando)");
+        drawTextEscala(175.0f, 90.0f, buf, 0.46f, COL_GRAY);
+        if (listFormas) {
+            const FormaFull* f = curForm();
+            drawTextFitEsq(175.0f, 112.0f,
+                           entradaInjetavel(listSel)
+                               ? "Forma com build de clone."
+                               : "Forma so para consulta aqui.",
+                           204.0f, 0.48f, COL_WHITE);
+            if (f) {
+                snprintf(buf, sizeof(buf), "Jogos: %s", f->jogos_txt);
+                drawTextFitEsq(175.0f, 134.0f, buf, 204.0f, 0.44f, COL_GRAY);
+            }
+        } else if (entradaInjetavel(listSel)) {
+            drawTextEscala(175.0f, 112.0f, "3 competitivas + 3 historia", 0.5f, COL_GREEN);
+            drawTextEscala(175.0f, 134.0f, "prontas para este jogo.", 0.48f, COL_WHITE);
+            drawTextEscala(175.0f, 156.0f, "A abre a pagina e escolhe.", 0.46f, COL_GRAY);
+        } else {
+            int primeiro = builds_db_ok()
+                ? builds_db_primeiro_jogo_legitimo(dex) : -1;
+            drawTextEscala(175.0f, 112.0f, "Nao injeta neste jogo.", 0.5f, COL_RED);
+            if (primeiro >= 0) {
+                snprintf(buf, sizeof(buf), "Variacoes de %s",
+                         builds_db_jogo_nome(primeiro));
+                drawTextFitEsq(175.0f, 134.0f, buf, 204.0f, 0.46f, COL_GRAY);
+                drawTextEscala(175.0f, 156.0f, "na pagina, so p/ consulta.", 0.46f, COL_GRAY);
             }
         }
-        if (listIdxCount == 0) {
-            if (listSearch)
-                drawTextLine(8.0f, 45.0f, "Nada com essa letra. X limpa o filtro.", COL_RED);
-            else
-                drawTextLine(8.0f, 45.0f, "Nada clonavel neste jogo. X ve todos.", COL_RED);
+        if (listSearch) {
+            snprintf(buf, sizeof(buf), "Busca: letra %c | %d na grade",
+                     listSearch, listIdxCount);
+        } else {
+            snprintf(buf, sizeof(buf), "%s | %d na grade",
+                     listSoDoJogo ? "So os deste jogo" : "Todos",
+                     listIdxCount);
         }
-        drawTextLine(8.0f, 178.0f, sep, COL_GRAY);
+        drawTextFitEsq(175.0f, 188.0f, buf, 204.0f, 0.42f, COL_GRAY);
         if (letterMode) {
             snprintf(buf, sizeof(buf), "Escolha a letra: %c", pickLetter);
-            drawTextLine(8.0f, 191.0f, buf, COL_YELLOW);
-        } else if (listFormas) {
-            drawTextLine(8.0f, 191.0f, "A: detalhes  SELECT: especies  Y: busca", COL_WHITE);
+            drawRodape(400.0f, buf, COL_YELLOW);
+        } else if (msg[0]) {
+            drawRodape(400.0f, msg, msgColor);
         } else {
-            drawTextLine(8.0f, 191.0f, "A: detalhes  SELECT: formas  Y: busca", COL_WHITE);
+            drawRodape(400.0f,
+                       "D-pad: mover   A: pagina   L/R: rolar grade   B: voltar",
+                       COL_GRAY);
         }
-        /* Sprite do selecionado, com aura vermelha se for vitrine. */
-        drawSpriteOuPlaceholder(296.0f, 45.0f, 96.0f);
-        if (listIdxCount > 0 && listEntryVitrine(listSel))
-            drawAuraVermelha(296.0f, 45.0f, 96.0f, 96.0f);
         break;
     }
     case SCR_BUILD: {
+        /* Pagina do Pokemon: sprite grande + variacao focada em
+         * cima, 6 cards de toque embaixo. */
+        char sub[96];
+        int dex = listEntryDex(listSel);
+        const EspecieFull* esp =
+            (dex >= 1 && dex <= 1025) ? &ESPECIES_FULL[dex - 1] : NULL;
         const BuildPokemon* b = effectiveBuild();
-        const FormaFull* f = curForm();
-        const EspecieFull* esp = NULL;
-        int vitrine, curado = 0;
         float y;
-        if (!b) { drawTextLine(8.0f, 6.0f, "Build invalida.", COL_RED); break; }
-        if (b->species >= 1 && b->species <= 1025) esp = &ESPECIES_FULL[b->species - 1];
-        vitrine = build_e_vitrine(b, jogo_atual_gen());
-        /* Build curado: descricao real, sem o prefixo [gerado]. */
-        if (b->desc && b->desc[0] && strncmp(b->desc, "[gerado]", 8) != 0) curado = 1;
-        if (b->species == 0 && f != NULL) {
-            /* Forma so de vitrine (build zerado, sem clone): mostra
-             * a info da forma, nao os campos do build. */
-            truncLine(buf, f->nome, 56);
-            drawTextLine(8.0f, 6.0f, buf, COL_DARK);
-            drawSpriteOuPlaceholder(8.0f, 24.0f, 88.0f);
-            drawAuraVermelha(8.0f, 24.0f, 88.0f, 88.0f);
-            y = 24.0f;
-            snprintf(buf, sizeof(buf), "Especie: %s  #%04d", pokemon_get_name(f->dex), f->dex);
-            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-            if (f->dex >= 1 && f->dex <= 1025) {
-                const EspecieFull* fe = &ESPECIES_FULL[f->dex - 1];
-                if (fe->tipo2 == 0xFF) snprintf(buf, sizeof(buf), "Tipos: %s", TIPO_NOMES[fe->tipo1]);
-                else snprintf(buf, sizeof(buf), "Tipos: %s/%s", TIPO_NOMES[fe->tipo1], TIPO_NOMES[fe->tipo2]);
-                drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-            }
-            snprintf(buf, sizeof(buf), "Jogos: %s", f->jogos_txt);
-            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-            drawTextLine(104.0f, y, "SO DE VITRINE — nao pode clonar", COL_RED); y += (float)TOP_STEP;
-            drawTextLine(104.0f, y, "neste jogo.", COL_RED); y += (float)TOP_STEP;
-            escrever_quebrado("Esta forma nao tem build de clone neste jogo. Ela fica na lista so para consulta.", 104.0f, y, 46, COL_GRAY, (float)TOP_STEP);
-            break;
-        }
-        snprintf(buf, sizeof(buf), "%s%s", b->name, curado ? " [curado]" : "");
-        truncLine(buf, buf, 56);
-        drawTextLine(8.0f, 6.0f, buf, COL_DARK);
-        drawSpriteOuPlaceholder(8.0f, 24.0f, 88.0f);
-        if (vitrine) drawAuraVermelha(8.0f, 24.0f, 88.0f, 88.0f);
-        y = 24.0f;
-        snprintf(buf, sizeof(buf), "Especie: %s  Nv %d%s",
-               pokemon_get_name(b->species), b->level, b->shiny ? " SHINY" : "");
-        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+        snprintf(buf, sizeof(buf), "#%04d  %s", dex, listEntryName(listSel));
+        if (varJogo >= 0 && varJogo != ctxJogo())
+            snprintf(sub, sizeof(sub), "Variacoes: %s", builds_db_jogo_nome(varJogo));
+        else
+            snprintf(sub, sizeof(sub), "%s", ctxJogoNome());
+        drawCabecalho(400.0f, buf, sub);
+        drawPainel(10.0f, 44.0f, 132.0f, 164.0f, COL_PANEL, COL_PURPLE);
+        C2D_DrawCircleSolid(76.0f, 101.0f, 0.25f, 49.0f,
+                            C2D_Color32(0x2B, 0x1A, 0x54, 0xFF));
+        drawSpriteCentrado(&curSprite, 76.0f, 101.0f, 92.0f);
+        if (!varInjetavel) drawAuraVermelha(10.0f, 44.0f, 132.0f, 164.0f);
         if (esp) {
-            char tj[64];
-            if (esp->tipo2 == 0xFF) snprintf(tj, sizeof(tj), "Tipos: %s", TIPO_NOMES[esp->tipo1]);
-            else snprintf(tj, sizeof(tj), "Tipos: %s/%s", TIPO_NOMES[esp->tipo1], TIPO_NOMES[esp->tipo2]);
-            if (f) snprintf(buf, sizeof(buf), "%s  Jogos: %s", tj, f->jogos_txt);
-            else snprintf(buf, sizeof(buf), "%s  Jogos: %s", tj, jogos_txt(esp->jogos));
-            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
+            if (esp->tipo2 == 0xFF)
+                snprintf(buf, sizeof(buf), "%s", TIPO_NOMES[esp->tipo1]);
+            else
+                snprintf(buf, sizeof(buf), "%s / %s",
+                         TIPO_NOMES[esp->tipo1], TIPO_NOMES[esp->tipo2]);
+            drawTextCentro(76.0f, 158.0f, buf, 0.48f, COL_VIOLET);
         }
-        if (vitrine) {
-            drawTextLine(104.0f, y, "SO DE VITRINE — nao pode clonar", COL_RED); y += (float)TOP_STEP;
-            drawTextLine(104.0f, y, "neste jogo.", COL_RED); y += (float)TOP_STEP;
-        }
-        if (jogo_atual_gen() == 1 && b->shiny) {
-            drawTextLine(104.0f, y, "Shiny nao existe em Gen 1: nasce normal.", COL_YELLOW); y += (float)TOP_STEP;
-        }
-        /* Nature nao existe em Gen 1/2 (em Gen 2 ela vem da EXP). */
-        if (jogo_atual_gen() < 3) snprintf(buf, sizeof(buf), "Nature: (nao existe nesta geracao)");
-        else snprintf(buf, sizeof(buf), "Nature: %s", nature_get_name(b->nature));
-        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-        /* A habilidade do clone vem do SLOT (tabela Personal do
-         * save), nao do ID da lista. Gengar e o unico da lista
-         * cuja habilidade muda de geracao: Levitate (26) em
-         * Gen 6, Cursed Body (130) em Gen 7. Sem save carregado,
-         * mostra a da lista (Gen 6). Em Gen 1/2 nao ha habilidade. */
-        if (jogo_atual_gen() < 3) {
-            drawTextLine(104.0f, y, "Ability: (nao existe nesta geracao)", COL_GRAY); y += (float)TOP_STEP;
+        drawTextCentro(76.0f, 180.0f,
+                       listFormas ? "(sprite da especie base)" : "Nv 100",
+                       0.4f, COL_GRAY);
+        /* Detalhe da variacao focada. */
+        drawPainel(152.0f, 44.0f, 238.0f, 164.0f, COL_PANEL, COL_LINE);
+        if (!b || varCount == 0) {
+            drawTextEscala(167.0f, 60.0f, "Sem variacao para mostrar.", 0.5f, COL_RED);
         } else {
-            u16 dispAbility = b->ability;
-            if (b->species == 94 && b->ability_slot == 0 && curGame && curGame->gen == 7)
-                dispAbility = 130; /* Cursed Body */
-            snprintf(buf, sizeof(buf), "Ability: %s%s", ability_get_name(dispAbility),
-                   b->ability_slot == 2 ? " (oculta)" : "");
-            drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-            y = escrever_quebrado(ability_get_desc(dispAbility), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
+            int gen = (varJogo >= 0 && builds_db_ok())
+                ? builds_db_jogo_geracao(varJogo) : ctxGen();
+            const BuildsDbInfo* info =
+                (varSel >= 0 && varSel < varCount) ? &varInfos[varSel] : NULL;
+            y = 48.0f;
+            snprintf(buf, sizeof(buf), "%s%s",
+                     b->desc ? b->desc : "",
+                     editDirty ? " (editada)" : "");
+            drawTextFitEsq(167.0f, y, buf, 210.0f, 0.55f, COL_WHITE); y += 20.0f;
+            if (!varInjetavel) {
+                drawTextEscala(167.0f, y, "Nao injeta no jogo do contexto.",
+                               0.46f, COL_RED);
+                y += 17.0f;
+            }
+            if (gen < 3) {
+                snprintf(buf, sizeof(buf), "Sem nature e sem habilidade (Gen %d)", gen);
+                drawTextFitEsq(167.0f, y, buf, 210.0f, 0.46f, COL_GRAY); y += 17.0f;
+            } else {
+                snprintf(buf, sizeof(buf), "Nature: %s   Hab: %s%s",
+                         nature_get_name(b->nature),
+                         full_ability_name(b->ability),
+                         b->ability_slot == 2 ? " (oculta)" : "");
+                drawTextFitEsq(167.0f, y, buf, 210.0f, 0.46f, COL_WHITE); y += 17.0f;
+            }
+            if (gen == 1) snprintf(buf, sizeof(buf), "Item: (nao existe em Gen 1)");
+            else {
+                char itemNome[64];
+                editItemDisplay(itemNome, sizeof(itemNome), b->item);
+                snprintf(buf, sizeof(buf), "Item: %s", itemNome);
+            }
+            drawTextFitEsq(167.0f, y, buf, 210.0f, 0.46f, COL_WHITE); y += 19.0f;
+            {
+                int m;
+                for (m = 0; m < 4; m++) {
+                    if (b->moves[m] == 0) continue;
+                    snprintf(buf, sizeof(buf), "- %s", full_move_name(b->moves[m]));
+                    drawTextFitEsq(167.0f, y, buf, 210.0f, 0.48f, COL_CYAN);
+                    y += 16.0f;
+                }
+            }
+            if (info && info->sistema_antigo) {
+                snprintf(buf, sizeof(buf),
+                         "DV %d/%d/%d/%d/%d/%d  Stat Exp max",
+                         info->ivs_orig[0], info->ivs_orig[1], info->ivs_orig[2],
+                         info->ivs_orig[3], info->ivs_orig[4], info->ivs_orig[5]);
+            } else if (info) {
+                snprintf(buf, sizeof(buf),
+                         "IV %d/%d/%d/%d/%d/%d  EV %d/%d/%d/%d/%d/%d",
+                         info->ivs_orig[0], info->ivs_orig[1], info->ivs_orig[2],
+                         info->ivs_orig[3], info->ivs_orig[4], info->ivs_orig[5],
+                         info->evs_orig[0], info->evs_orig[1], info->evs_orig[2],
+                         info->evs_orig[3], info->evs_orig[4], info->evs_orig[5]);
+            } else {
+                snprintf(buf, sizeof(buf), "IVs %d/%d/%d/%d/%d/%d",
+                         b->ivs[0], b->ivs[1], b->ivs[2],
+                         b->ivs[4], b->ivs[5], b->ivs[3]);
+            }
+            drawTextFitEsq(167.0f, 190.0f, buf, 210.0f, 0.4f, COL_GRAY);
+            (void)y;
         }
-        /* Item nao existe em Gen 1 (o byte e o catchRate). */
-        if (jogo_atual_gen() == 1) snprintf(buf, sizeof(buf), "Item: (nao existe em Gen 1)");
-        else snprintf(buf, sizeof(buf), "Item: %s", b->item ? item_get_name(b->item) : "Nenhum");
-        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-        if (b->item && jogo_atual_gen() != 1) y = escrever_quebrado(item_get_desc(b->item), 104.0f, y, 46, COL_CYAN, (float)TOP_STEP);
-        snprintf(buf, sizeof(buf), "Golpes: %s, %s, %s, %s",
-               full_move_name(b->moves[0]), full_move_name(b->moves[1]),
-               full_move_name(b->moves[2]), full_move_name(b->moves[3]));
-        y = escrever_quebrado(buf, 104.0f, y, 46, COL_WHITE, (float)TOP_STEP);
-        snprintf(buf, sizeof(buf), "IVs: %d/%d/%d/%d/%d/%d", b->ivs[0], b->ivs[1], b->ivs[2], b->ivs[3], b->ivs[4], b->ivs[5]);
-        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-        snprintf(buf, sizeof(buf), "EVs: %d HP %d Atk %d Def %d Spe %d SpA %d SpD",
-               b->evs[0], b->evs[1], b->evs[2], b->evs[3], b->evs[4], b->evs[5]);
-        drawTextLine(104.0f, y, buf, COL_WHITE); y += (float)TOP_STEP;
-        /* Descricao da build em largura total, abaixo do sprite.
-         * (As descricoes de nature e item ficaram so na
-         * enciclopedia — nao cabiam aqui com o sprite.) */
-        if (y < 120.0f) y = 120.0f;
-        escrever_quebrado(b->desc, 8.0f, y, 62, COL_CYAN, (float)TOP_STEP);
+        if (msg[0]) drawRodape(400.0f, msg, msgColor);
+        else if (varInjetavel)
+            drawRodape(400.0f, "A: editar   X: clonar   L/R: variacao   B: grade",
+                       COL_GRAY);
+        else
+            drawRodape(400.0f, "L/R: variacao   B: grade   START: trocar o jogo",
+                       COL_GRAY);
+        break;
+    }
+    case SCR_CONTEXTO: {
+        drawCabecalho(400.0f, "Menu do contexto",
+                      (curBuf && curGame) ? "save carregado" : "sem save");
+        drawPainel(10.0f, 44.0f, 380.0f, 164.0f, COL_PANEL, COL_LINE);
+        if (contextoJogos) {
+            int start = jogoSel - 5, shown = 0;
+            if (start < 0) start = 0;
+            if (start > 16 - 10) start = 16 - 10;
+            drawTextEscala(25.0f, 52.0f, "Escolha o jogo para navegar:", 0.52f, COL_WHITE);
+            for (i = start; i < 16 && shown < 10; i++, shown++) {
+                snprintf(buf, sizeof(buf), "%s %s (Gen %d)",
+                         i == jogoSel ? ">" : " ", builds_db_jogo_nome(i),
+                         builds_db_jogo_geracao(i));
+                drawTextEscala(25.0f, 78.0f + (float)shown * 13.0f, buf, 0.46f,
+                               i == jogoSel ? COL_GREEN : COL_WHITE);
+            }
+        } else {
+            const char* rotulos[5];
+            char jogoBuf[96], mostraBuf[64], vistaBuf[64];
+            snprintf(jogoBuf, sizeof(jogoBuf), "Jogo: %s%s", ctxJogoNome(),
+                     (curBuf && curGame) ? " (do save)" : "");
+            snprintf(mostraBuf, sizeof(mostraBuf), "Mostrar: %s",
+                     listSoDoJogo ? "so os deste jogo" : "todos");
+            snprintf(vistaBuf, sizeof(vistaBuf), "Grade: %s",
+                     listFormas ? "formas" : "especies");
+            rotulos[0] = jogoBuf;
+            rotulos[1] = mostraBuf;
+            rotulos[2] = vistaBuf;
+            rotulos[3] = "Enciclopedia / Ajuda";
+            rotulos[4] = "Voltar";
+            for (i = 0; i < 5; i++) {
+                snprintf(buf, sizeof(buf), "%s %s",
+                         i == contextoSel ? ">" : " ", rotulos[i]);
+                drawTextFitEsq(25.0f, 62.0f + (float)i * 26.0f, buf, 350.0f,
+                               0.55f, i == contextoSel ? COL_GREEN : COL_WHITE);
+            }
+            if (builds_db_ok()) {
+                snprintf(buf, sizeof(buf), "Base 3+3: CRC %08x",
+                         (unsigned)builds_db_crc32());
+                drawTextEscala(25.0f, 196.0f, buf, 0.4f, COL_GRAY);
+            }
+        }
+        drawRodape(400.0f, msg[0] ? msg : "A: escolher   B: voltar",
+                   msg[0] ? msgColor : COL_GRAY);
         break;
     }
     case SCR_EDIT: {
@@ -1479,16 +1792,13 @@ static void drawTop(void) {
             snprintf(buf, sizeof(buf), "%s %s", (i == pickSel) ? ">" : " ", nm);
             truncLine(buf, buf, 44);
             if (i == pickSel) cor = COL_GREEN;
-            else if (pickOpts[opt].vitrine) cor = COL_RED;
             else cor = COL_WHITE;
             drawTextLine(8.0f, y1, buf, cor);
-            /* Sufixo em vermelho (vitrine) ou ciano (valor atual).
-             * O equivalente da aura aqui: nao ha quadro de sprite
-             * nesta lista de opcoes. */
-            if (pickOpts[opt].vitrine) {
-                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
-                drawTextLine(sx, y1, "(vitrine)", COL_RED);
-            } else if (pickOptIsCurrent(opt)) {
+            /* Nao escolhevel neste jogo: contorno vermelho na
+             * linha, sem texto de selo. */
+            if (pickOpts[opt].vitrine)
+                drawAuraVermelha(6.0f, y1 - 1.0f, 300.0f, 13.0f);
+            if (pickOptIsCurrent(opt)) {
                 float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
                 drawTextLine(sx, y1, "(atual)", COL_CYAN);
             }
@@ -1594,22 +1904,21 @@ static float drawBottomTouch(void) {
     case SCR_MENU: {
         const char* items[] = {
             "Meus Saves (editar time e dinheiro)",
-            "Lista COMPETITIVO (clonar p/ o save)",
-            "Lista HISTORIA / POS-GAME (clonar)",
+            "Pokemon (grade e variacoes 3+3)",
             "Enciclopedia / Ajuda"
         };
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < 3; i++) {
             snprintf(buf, sizeof(buf), "%s %s", (i == menuSel) ? ">" : " ", items[i]);
             truncLine(buf, buf, 46);
             drawTextLine(8.0f, (float)(TCH_Y0 + i * TCH_H_CURTA), buf,
                          (i == menuSel) ? COL_GREEN : COL_WHITE);
         }
-        snprintf(buf, sizeof(buf), "%s Musica: %s", (menuSel == 4) ? ">" : " ",
+        snprintf(buf, sizeof(buf), "%s Musica: %s", (menuSel == 3) ? ">" : " ",
                  audio_is_muted() ? "desligada" : "ligada");
         truncLine(buf, buf, 46);
-        drawTextLine(8.0f, (float)(TCH_Y0 + 4 * TCH_H_CURTA), buf,
-                     (menuSel == 4) ? COL_GREEN : COL_WHITE);
-        return (float)(TCH_Y0 + 5 * TCH_H_CURTA + 4);
+        drawTextLine(8.0f, (float)(TCH_Y0 + 3 * TCH_H_CURTA), buf,
+                     (menuSel == 3) ? COL_GREEN : COL_WHITE);
+        return (float)(TCH_Y0 + 4 * TCH_H_CURTA + 4);
     }
     case SCR_SAVES: {
         int end, shown = 0;
@@ -1658,40 +1967,161 @@ static float drawBottomTouch(void) {
         return y + (float)TCH_H_BOTAO + 4.0f;
     }
     case SCR_LIST: {
-        int page, start, end;
-        page = (listIdxCount > 0) ? listSel / 10 : 0;
-        start = page * 10; end = start + 10;
-        if (end > listIdxCount) end = listIdxCount;
-        for (i = start; i < end; i++) {
-            float y1 = (float)(TCH_Y0 + (i - start) * TCH_H_LISTA);
-            int vit = listEntryVitrine(i);
-            snprintf(buf, sizeof(buf), "%s #%04d %s", (i == listSel) ? ">" : " ",
-                     listEntryDex(i), listEntryName(i));
-            truncLine(buf, buf, 44);
-            drawTextLine(8.0f, y1, buf, (i == listSel) ? COL_GREEN : COL_WHITE);
-            if (vit) {
-                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
-                drawTextLine(sx, y1, "[VITRINE]", COL_RED);
+        /* Grade de toque 6x5 + barrinha lateral + botoes. */
+        static const char* botoes[4] = {"Buscar", "Jogo", "Formas", "Ajuda"};
+        int base = gradePaginaAtual() * GRID_PER_PAGE;
+        C2D_DrawRectSolid(0.0f, 0.0f, 0.15f, 320.0f, 24.0f,
+                          C2D_Color32(0x0D, 0x08, 0x1F, 0xF5));
+        C2D_DrawRectSolid(0.0f, 24.0f, 0.15f, 320.0f, 2.0f, COL_PURPLE);
+        drawTextEscala(8.0f, 3.0f, "Escolha um Pokemon", 0.55f, COL_WHITE);
+        snprintf(buf, sizeof(buf), "Pagina %d/%d - %d",
+                 gradePaginaAtual() + 1, gradeTotalPaginas(), listIdxCount);
+        drawTextEscala(312.0f - larguraTexto(buf, 0.45f), 5.0f, buf, 0.45f, COL_GRAY);
+        for (i = 0; i < GRID_PER_PAGE; i++) {
+            float x, y;
+            retCelula(i, &x, &y);
+            drawPainel(x, y, GRADE_CELL_W, GRADE_CELL_H, COL_PANEL2, COL_LINE);
+        }
+        for (i = 0; i < GRID_PER_PAGE; i++) {
+            int pos = base + i;
+            float x, y, cx, cy;
+            if (pos >= listIdxCount) break;
+            retCelula(i, &x, &y);
+            cx = x + GRADE_CELL_W / 2.0f;
+            cy = y + GRADE_CELL_H / 2.0f - 2.0f;
+            drawSpriteCentrado(spriteDaGrade(pos), cx, cy, GRADE_SPRITE_TAM);
+            C2D_DrawRectSolid(x + 2.0f, y + GRADE_CELL_H - 12.0f, 0.65f,
+                              31.0f, 10.0f, C2D_Color32(0x07, 0x05, 0x12, 0xC8));
+            snprintf(buf, sizeof(buf), "%03d", listEntryDex(pos));
+            drawTextCentro(x + 17.5f, y + GRADE_CELL_H - 11.0f, buf, 0.36f, COL_GRAY);
+            if (!entradaInjetavel(pos))
+                drawAuraVermelha(x, y, GRADE_CELL_W, GRADE_CELL_H);
+            if (pos == listSel) {
+                drawRectOutline(x - 2.0f, y - 2.0f, GRADE_CELL_W + 4.0f,
+                                GRADE_CELL_H + 4.0f, 3.0f, COL_CYAN);
+                drawRectOutline(x, y, GRADE_CELL_W, GRADE_CELL_H, 1.0f, COL_YELLOW);
             }
         }
-        if (listIdxCount == 0)
-            drawTextLine(8.0f, (float)TCH_Y0, "Nada aqui. X ve todos.", COL_RED);
-        y = (float)TCH_BOTOES_Y(10, TCH_H_LISTA);
-        drawTouchButton(8.0f, y, 80.0f, (float)TCH_H_BOTAO,
-                        (listSoDoJogo && curBuf && curGame) ? "Ver todos" : "So do jogo", COL_CYAN);
-        drawTouchButton(92.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
-        return y + (float)TCH_H_BOTAO + 4.0f;
+        /* Barrinha lateral tocavel/arrastavel. */
+        drawPainel(BARRA_X, BARRA_Y, BARRA_W, BARRA_H, COL_PANEL, COL_LINE);
+        {
+            int paginas = gradeTotalPaginas();
+            float cursorH, cursorY;
+            if (paginas <= 1 || listIdxCount <= 0) {
+                cursorH = BARRA_H - 4.0f;
+                cursorY = BARRA_Y + 2.0f;
+            } else {
+                cursorH = BARRA_H * (float)GRID_PER_PAGE / (float)listIdxCount;
+                if (cursorH < 20.0f) cursorH = 20.0f;
+                if (cursorH > BARRA_H - 4.0f) cursorH = BARRA_H - 4.0f;
+                cursorY = BARRA_Y + (BARRA_H - cursorH) *
+                          (float)gradePaginaAtual() / (float)(paginas - 1);
+            }
+            C2D_DrawRectSolid(BARRA_X + 2.0f, cursorY, 0.5f,
+                              BARRA_W - 4.0f, cursorH,
+                              paginas <= 1 ? COL_LINE : COL_PURPLE);
+            drawRectOutline(BARRA_X + 2.0f, cursorY, BARRA_W - 4.0f,
+                            cursorH, 1.0f, COL_CYAN);
+        }
+        for (i = 0; i < 4; i++) {
+            float x, y2, w, h;
+            retBotaoGrade(i, &x, &y2, &w, &h);
+            drawBotaoGrade(x, y2, w, h, botoes[i],
+                           (i == 2 && listFormas) ? 1 : 0);
+        }
+        return 240.0f;
     }
     case SCR_BUILD: {
-        const BuildPokemon* b = effectiveBuild();
-        int vitrine = build_e_vitrine(b, jogo_atual_gen());
-        u32 corC = vitrine ? COL_GRAY : COL_GREEN;
-        u32 corX = (vitrine || !curBuf || !curGame) ? COL_GRAY : COL_CYAN;
-        y = (float)TCH_Y0;
-        drawTouchButton(8.0f, y, 96.0f, 24.0f, "Clonar", corC);
-        drawTouchButton(112.0f, y, 96.0f, 24.0f, "Editar", corX);
-        drawTouchButton(216.0f, y, 96.0f, 24.0f, "Voltar", COL_WHITE);
-        return y + 24.0f + 4.0f;
+        /* 6 cards (3 competitivo em cima, 3 historia embaixo) +
+         * botoes Editar/Clonar/Voltar. */
+        int gen = (varJogo >= 0 && builds_db_ok())
+            ? builds_db_jogo_geracao(varJogo) : ctxGen();
+        C2D_DrawRectSolid(0.0f, 0.0f, 0.15f, 320.0f, 24.0f,
+                          C2D_Color32(0x0D, 0x08, 0x1F, 0xF5));
+        C2D_DrawRectSolid(0.0f, 24.0f, 0.15f, 320.0f, 2.0f, COL_PURPLE);
+        drawTextEscala(8.0f, 3.0f, "Variacoes prontas", 0.55f, COL_WHITE);
+        if (varJogo >= 0) {
+            snprintf(buf, sizeof(buf), "%s", builds_db_jogo_nome(varJogo));
+            drawTextEscala(312.0f - larguraTexto(buf, 0.42f), 5.0f, buf,
+                           0.42f, COL_GRAY);
+        }
+        for (i = 0; i < varCount && i < 6; i++) {
+            const BuildPokemon* cb = (editDirty && i == varSel)
+                ? &editBuild : &varBuilds[i];
+            float x = 5.0f + (float)(i % 3) * 104.0f;
+            float y2 = 28.0f + (float)(i / 3) * 86.0f;
+            float cy = y2 + 3.0f;
+            int m;
+            drawPainel(x, y2, 100.0f, 82.0f,
+                       i == varSel ? COL_PANEL2 : COL_PANEL,
+                       i == varSel ? COL_CYAN : COL_LINE);
+            snprintf(buf, sizeof(buf), "%s %d",
+                     varCount == 6 ? (i < 3 ? "Competitivo" : "Historia")
+                                   : varInfos[i].papel,
+                     (i % 3) + 1);
+            drawTextFitEsq(x + 5.0f, cy, buf, 90.0f, 0.40f,
+                           i < 3 ? COL_CYAN : COL_GREEN);
+            cy += 13.0f;
+            snprintf(buf, sizeof(buf), "%s (%s)", varInfos[i].papel,
+                     varInfos[i].origem);
+            drawTextFitEsq(x + 5.0f, cy, buf, 90.0f, 0.36f, COL_VIOLET);
+            cy += 12.0f;
+            if (gen >= 3) {
+                snprintf(buf, sizeof(buf), "%s / %s",
+                         nature_get_name(cb->nature),
+                         full_ability_name(cb->ability));
+                drawTextFitEsq(x + 5.0f, cy, buf, 90.0f, 0.34f, COL_GRAY);
+                cy += 12.0f;
+            }
+            for (m = 0; m < 4; m++) {
+                if (cb->moves[m] == 0) continue;
+                if (cy > y2 + 72.0f) break;
+                drawTextFitEsq(x + 5.0f, cy, full_move_name(cb->moves[m]),
+                               90.0f, 0.38f, COL_WHITE);
+                cy += 10.0f;
+            }
+            if (!varInjetavel) drawAuraVermelha(x, y2, 100.0f, 82.0f);
+            if (i == varSel)
+                drawRectOutline(x - 2.0f, y2 - 2.0f, 104.0f, 86.0f, 2.0f,
+                                COL_YELLOW);
+        }
+        if (varCount == 0)
+            drawTextCentro(160.0f, 90.0f, "Sem variacao para mostrar.",
+                           0.5f, COL_RED);
+        drawBotaoGrade(5.0f, 200.0f, 100.0f, 32.0f, "Editar (A)",
+                       varInjetavel && curBuf && curGame);
+        drawBotaoGrade(110.0f, 200.0f, 100.0f, 32.0f, "Clonar (X)",
+                       varInjetavel);
+        drawBotaoGrade(215.0f, 200.0f, 100.0f, 32.0f, "Voltar (B)", 0);
+        return 240.0f;
+    }
+    case SCR_CONTEXTO: {
+        if (contextoJogos) {
+            int start = jogoSel - 5, shown = 0;
+            if (start < 0) start = 0;
+            if (start > 16 - 10) start = 16 - 10;
+            for (i = start; i < 16 && shown < 10; i++, shown++) {
+                snprintf(buf, sizeof(buf), "%s %s (Gen %d)",
+                         i == jogoSel ? ">" : " ", builds_db_jogo_nome(i),
+                         builds_db_jogo_geracao(i));
+                truncLine(buf, buf, 46);
+                drawTextLine(8.0f, (float)(TCH_Y0 + shown * TCH_H_LISTA), buf,
+                             i == jogoSel ? COL_GREEN : COL_WHITE);
+            }
+        } else {
+            const char* rotulos[5] = {"Jogo do contexto", "Mostrar",
+                                      "Grade", "Enciclopedia / Ajuda",
+                                      "Voltar"};
+            for (i = 0; i < 5; i++) {
+                snprintf(buf, sizeof(buf), "%s %s",
+                         i == contextoSel ? ">" : " ", rotulos[i]);
+                drawTextLine(8.0f, (float)(TCH_Y0 + i * TCH_H_CURTA), buf,
+                             i == contextoSel ? COL_GREEN : COL_WHITE);
+            }
+        }
+        y = (float)TCH_BOTOES_Y(10, TCH_H_LISTA);
+        drawTouchButton(8.0f, y, 64.0f, (float)TCH_H_BOTAO, "Voltar", COL_WHITE);
+        return y + (float)TCH_H_BOTAO + 4.0f;
     }
     case SCR_EDIT: {
         int fld;
@@ -1721,14 +2151,11 @@ static float drawBottomTouch(void) {
             pickOptName(opt, nm, sizeof(nm));
             snprintf(buf, sizeof(buf), "%s %s", (i == pickSel) ? ">" : " ", nm);
             truncLine(buf, buf, 44);
-            if (i == pickSel) cor = COL_GREEN;
-            else if (pickOpts[opt].vitrine) cor = COL_RED;
-            else cor = COL_WHITE;
+            cor = (i == pickSel) ? COL_GREEN : COL_WHITE;
             drawTextLine(8.0f, y1, buf, cor);
-            if (pickOpts[opt].vitrine) {
-                float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
-                drawTextLine(sx, y1, "(vitrine)", COL_RED);
-            } else if (pickOptIsCurrent(opt)) {
+            if (pickOpts[opt].vitrine)
+                drawAuraVermelha(6.0f, y1 - 1.0f, 300.0f, 13.0f);
+            if (pickOptIsCurrent(opt)) {
                 float sx = 8.0f + 6.4f * (float)strlen(buf) + 2.0f;
                 drawTextLine(sx, y1, "(atual)", COL_CYAN);
             }
@@ -1835,6 +2262,11 @@ static void drawBottom(void) {
         snprintf(buf, sizeof(buf), "Letra: %c - toque escolhe (2x aplica)", pickLetter);
         drawTextLine(8.0f, y, buf, COL_YELLOW); y += (float)BOT_STEP;
         drawTextLine(8.0f, y, "Cima/Baixo: muda   A: aplicar   B: cancelar", COL_WHITE); y += (float)BOT_STEP;
+    } else if (screen == SCR_LIST || screen == SCR_BUILD) {
+        /* Grade e pagina ocupam a tela de baixo inteira; a ajuda e
+         * a mensagem vivem no rodape da tela de cima. */
+        drawBottomTouch();
+        return;
     } else {
         /* Linhas/botoes tocaveis primeiro, depois a ajuda condensada
          * (2-3 linhas por tela; o texto completo esta em
@@ -1858,24 +2290,12 @@ static void drawBottom(void) {
         drawTextLine(8.0f, y, "B: voltar   START: sair", COL_WHITE); y += (float)BOT_STEP;
         break;
     case SCR_LIST:
-        drawTextLine(8.0f, y, "Cima/Baixo: escolher   L/R: geracao   Y: busca", COL_WHITE); y += (float)BOT_STEP;
-        drawTextLine(8.0f, y, "SELECT: formas  X: lista  A: detalhes  B: voltar", COL_WHITE); y += (float)BOT_STEP;
+    case SCR_BUILD:
+        break; /* ajuda no rodape da tela de cima */
+    case SCR_CONTEXTO:
+        drawTextLine(8.0f, y, "Cima/Baixo: escolher   A: confirmar", COL_WHITE); y += (float)BOT_STEP;
+        drawTextLine(8.0f, y, "B: voltar", COL_WHITE); y += (float)BOT_STEP;
         break;
-    case SCR_BUILD: {
-        const BuildPokemon* b = effectiveBuild();
-        if (build_e_vitrine(b, jogo_atual_gen())) {
-            drawTextLine(8.0f, y, "So de vitrine neste jogo. Nao pode clonar.", COL_RED); y += (float)BOT_STEP;
-            drawTextLine(8.0f, y, "B: voltar p/ a lista   START: sair", COL_WHITE); y += (float)BOT_STEP;
-        } else {
-            drawTextLine(8.0f, y, "A: CLONAR p/ o save (2x p/ confirmar)", COL_WHITE); y += (float)BOT_STEP;
-            if (!curBuf || !curGame)
-                drawTextLine(8.0f, y, "X: editar (carregue um save primeiro)", COL_GRAY);
-            else
-                drawTextLine(8.0f, y, "X: editar build   B: voltar   START: sair", COL_WHITE);
-            y += (float)BOT_STEP;
-        }
-        break;
-    }
     case SCR_EDIT:
         drawTextLine(8.0f, y, "Cima/Baixo: escolher o campo", COL_WHITE); y += (float)BOT_STEP;
         drawTextLine(8.0f, y, "A: escolher   B: voltar (mantem edicoes)", COL_WHITE); y += (float)BOT_STEP;
@@ -1887,7 +2307,7 @@ static void drawBottom(void) {
         if (pickField <= 3)
             drawTextLine(8.0f, y, "Os outros 3 golpes nao aparecem aqui.", COL_YELLOW);
         else
-            drawTextLine(8.0f, y, "Vermelho = vitrine (nao pode escolher).", COL_YELLOW);
+            drawTextLine(8.0f, y, "Contorno vermelho: nao pode escolher.", COL_YELLOW);
         y += (float)BOT_STEP;
         break;
     case SCR_CLONE_DEST:
@@ -1920,11 +2340,31 @@ static void drawBottom(void) {
 static void drawUI(void) {
     u16 dex = spriteDexAtual();
     ensureSprite(dex);
+    if (screen == SCR_LIST) carregarPaginaGrade();
     C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
     C2D_TargetClear(topTarget, COL_BG);
     C2D_TargetClear(botTarget, COL_BG);
     C2D_SceneBegin(topTarget);
     drawTop();
+    if (ajudaSelect && (screen == SCR_LIST || screen == SCR_BUILD)) {
+        /* SELECT segurado: ajuda da tela (igual a Pokedex). */
+        drawPainel(40.0f, 40.0f, 320.0f, 150.0f,
+                   C2D_Color32(0x07, 0x05, 0x12, 0xF5), COL_PURPLE);
+        drawTextEscala(56.0f, 52.0f, "Ajuda", 0.6f, COL_WHITE);
+        if (screen == SCR_LIST) {
+            drawTextEscala(56.0f, 84.0f, "D-pad/Circle Pad: mover na grade", 0.48f, COL_WHITE);
+            drawTextEscala(56.0f, 104.0f, "A: pagina   L/R: rolar a grade", 0.48f, COL_WHITE);
+            drawTextEscala(56.0f, 124.0f, "X: especies/formas   Y: buscar", 0.48f, COL_WHITE);
+            drawTextEscala(56.0f, 144.0f, "START: menu do contexto   B: voltar", 0.48f, COL_WHITE);
+        } else {
+            drawTextEscala(56.0f, 84.0f, "D-pad/L/R: variacao focada", 0.48f, COL_WHITE);
+            drawTextEscala(56.0f, 104.0f, "A: editar a variacao", 0.48f, COL_WHITE);
+            drawTextEscala(56.0f, 124.0f, "X: clonar (2x confirma)", 0.48f, COL_WHITE);
+            drawTextEscala(56.0f, 144.0f, "START: menu do contexto   B: grade", 0.48f, COL_WHITE);
+        }
+        drawTextEscala(56.0f, 166.0f, "Contorno vermelho: nao injeta aqui.",
+                       0.46f, COL_RED);
+    }
     C2D_SceneBegin(botTarget);
     drawBottom();
     C3D_FrameEnd(0);
@@ -1964,7 +2404,7 @@ static u32 handleTouch(touchPosition* touch, int* acted) {
     }
     switch (screen) {
     case SCR_MENU:
-        row = touchLinha(py, TCH_Y0, TCH_H_CURTA, 5);
+        row = touchLinha(py, TCH_Y0, TCH_H_CURTA, 4);
         if (row < 0) return 0;
         if (row != menuSel) { menuSel = row; cancelConfirm(); *acted = 1; return 0; }
         return KEY_A;
@@ -1996,25 +2436,105 @@ static u32 handleTouch(touchPosition* touch, int* acted) {
         if (touchDentro(px, py, 212, TCH_BOTOES_Y(6, TCH_H_CURTA), 64, 20)) return KEY_B;     /* Voltar */
         return 0;
     case SCR_LIST: {
-        int page, start, i;
-        row = touchLinha(py, TCH_Y0, TCH_H_LISTA, 10);
-        if (row >= 0) {
-            page = (listIdxCount > 0) ? listSel / 10 : 0;
-            start = page * 10;
-            i = start + row;
-            if (i >= listIdxCount) return 0;
-            if (i != listSel) { listSel = i; cancelConfirm(); *acted = 1; return 0; }
-            return KEY_A;
+        int i;
+        /* Barrinha lateral: toque rola para a pagina proporcional. */
+        if (touchDentro(px, py, (int)BARRA_X, (int)BARRA_Y,
+                        (int)BARRA_W + 4, (int)BARRA_H)) {
+            int paginas = gradeTotalPaginas();
+            if (paginas > 1) {
+                int pagina = (int)(((float)(py - (int)BARRA_Y) / BARRA_H) *
+                                   (float)paginas);
+                gradeIrParaPagina(pagina);
+            }
+            cancelConfirm(); *acted = 1;
+            return 0;
         }
-        if (touchDentro(px, py, 8, TCH_BOTOES_Y(10, TCH_H_LISTA), 80, 20)) return KEY_X;  /* Ver todos */
-        if (touchDentro(px, py, 92, TCH_BOTOES_Y(10, TCH_H_LISTA), 64, 20)) return KEY_B; /* Voltar */
+        for (i = 0; i < GRID_PER_PAGE; i++) {
+            float x, y;
+            int pos = gradePaginaAtual() * GRID_PER_PAGE + i;
+            if (pos >= listIdxCount) break;
+            retCelula(i, &x, &y);
+            if (touchDentro(px, py, (int)x - 2, (int)y - 2,
+                            (int)GRADE_CELL_W + 4, (int)GRADE_CELL_H + 4)) {
+                if (pos != listSel) {
+                    listSel = pos; cancelConfirm(); *acted = 1;
+                    return 0;
+                }
+                return KEY_A; /* 2o toque abre a pagina */
+            }
+        }
+        for (i = 0; i < 4; i++) {
+            float x, y, w, h;
+            retBotaoGrade(i, &x, &y, &w, &h);
+            if (!touchDentro(px, py, (int)x, (int)y, (int)w, (int)h))
+                continue;
+            if (i == 0) return KEY_Y;        /* Buscar */
+            if (i == 1) {                    /* Jogo: menu do contexto */
+                contextoRetorno = SCR_LIST;
+                contextoJogos = (curBuf && curGame) ? 0 : 1;
+                jogoSel = ctxJogo() >= 0 ? ctxJogo() : ctxJogoBrowse;
+                contextoSel = 0;
+                screen = SCR_CONTEXTO;
+                cancelConfirm(); *acted = 1;
+                return 0;
+            }
+            if (i == 2) return KEY_X;        /* Formas */
+            /* Ajuda: enciclopedia */
+            ajudaSel = 0;
+            screen = SCR_AJUDA;
+            cancelConfirm(); *acted = 1;
+            return 0;
+        }
         return 0;
     }
-    case SCR_BUILD:
-        if (touchDentro(px, py, 8, TCH_Y0, 96, 24)) return KEY_A;   /* Clonar */
-        if (touchDentro(px, py, 112, TCH_Y0, 96, 24)) return KEY_X; /* Editar */
-        if (touchDentro(px, py, 216, TCH_Y0, 96, 24)) return KEY_B; /* Voltar */
+    case SCR_BUILD: {
+        int i;
+        for (i = 0; i < varCount && i < 6; i++) {
+            int x = 5 + (i % 3) * 104;
+            int y = 28 + (i / 3) * 86;
+            if (touchDentro(px, py, x - 2, y - 2, 104, 86)) {
+                if (i != varSel) {
+                    varSel = i; editDirty = 0;
+                    cancelConfirm(); *acted = 1;
+                    return 0;
+                }
+                return KEY_A; /* 2o toque edita a variacao */
+            }
+        }
+        if (touchDentro(px, py, 5, 200, 100, 32)) return KEY_A;   /* Editar */
+        if (touchDentro(px, py, 110, 200, 100, 32)) return KEY_X; /* Clonar */
+        if (touchDentro(px, py, 215, 200, 100, 32)) return KEY_B; /* Voltar */
         return 0;
+    }
+    case SCR_CONTEXTO: {
+        if (contextoJogos) {
+            int start = jogoSel - 5, shown;
+            if (start < 0) start = 0;
+            if (start > 16 - 10) start = 16 - 10;
+            row = touchLinha(py, TCH_Y0, TCH_H_LISTA, 10);
+            if (row >= 0) {
+                shown = start + row;
+                if (shown >= 16) return 0;
+                if (shown != jogoSel) {
+                    jogoSel = shown; cancelConfirm(); *acted = 1;
+                    return 0;
+                }
+                return KEY_A;
+            }
+        } else {
+            row = touchLinha(py, TCH_Y0, TCH_H_CURTA, 5);
+            if (row >= 0) {
+                if (row != contextoSel) {
+                    contextoSel = row; cancelConfirm(); *acted = 1;
+                    return 0;
+                }
+                return KEY_A;
+            }
+        }
+        if (touchDentro(px, py, 8, TCH_BOTOES_Y(10, TCH_H_LISTA), 64, 20))
+            return KEY_B;
+        return 0;
+    }
     case SCR_EDIT:
         row = touchLinha(py, TCH_Y0, TCH_H_LISTA, 7);
         if (row >= 0) {
@@ -2107,12 +2627,17 @@ int main(int argc, char** argv) {
      * tabelas Personal de romfs:/personal/ (ver PKSMCORE_CONFIG.h).
      * Sem romfs, clone/nivel 100 falham e o .bak e restaurado. */
     romfsOk = (romfsInit() == 0);
+    /* Base 3+3 embutida: valida magic/CRC e guarda so as tabelas
+     * (~2,3 KB). Se faltar, a grade usa os builds antigos. */
+    builds_db_abrir();
+    rebuildListIndex();
     /* Musica de fundo (PKSM 6.x, Mewmore): inicia o NDSP e a thread
      * de audio. Nunca trava a abertura nem o save: se falhar, o app
      * continua normal, sem musica. */
     audio_init();
     scanSaves();
     if (!romfsOk) setMsg("AVISO: romfs nao montado! Clone e nivel 100 vao falhar.", COL_RED);
+    else if (!builds_db_ok()) setMsg("Base 3+3 nao carregou. Usando builds antigos.", COL_YELLOW);
     else if (saveCount == 0) setMsg("Nenhum save. Abra o Checkpoint e faca backup.", COL_RED);
     else setMsg("Pronto. Escolha uma opcao.", COL_GREEN);
     drawUI();
@@ -2132,11 +2657,77 @@ int main(int argc, char** argv) {
             hidTouchRead(&touch);
             kDown |= handleTouch(&touch, &acted);
         }
+        /* Arrastar a barrinha lateral rola a grade junto do dedo. */
+        if (screen == SCR_LIST && (hidKeysHeld() & KEY_TOUCH) != 0) {
+            touchPosition touch;
+            hidTouchRead(&touch);
+            if (touch.px >= (int)BARRA_X - 4 &&
+                touch.px < (int)BARRA_X + (int)BARRA_W + 4 &&
+                touch.py >= (int)BARRA_Y &&
+                touch.py < (int)BARRA_Y + (int)BARRA_H &&
+                gradeTotalPaginas() > 1) {
+                int antes = listSel;
+                gradeIrParaPagina((int)(((float)(touch.py - (int)BARRA_Y) /
+                                         BARRA_H) *
+                                        (float)gradeTotalPaginas()));
+                if (listSel != antes) { cancelConfirm(); acted = 1; }
+            }
+        }
+        /* Circle Pad equivale ao D-pad (igual a Pokedex). */
+        if ((kDown & KEY_CPAD_UP) != 0) kDown |= KEY_DUP;
+        if ((kDown & KEY_CPAD_DOWN) != 0) kDown |= KEY_DDOWN;
+        if ((kDown & KEY_CPAD_LEFT) != 0) kDown |= KEY_DLEFT;
+        if ((kDown & KEY_CPAD_RIGHT) != 0) kDown |= KEY_DRIGHT;
+        /* Repeticao ao segurar na grade/pagina/contexto: atraso
+         * inicial de 18 frames, depois a cada 6. */
+        {
+            static u32 heldAntes = 0;
+            static int heldFrames = 0;
+            u32 dirs = hidKeysHeld() &
+                (KEY_DUP | KEY_DDOWN | KEY_DLEFT | KEY_DRIGHT |
+                 KEY_CPAD_UP | KEY_CPAD_DOWN | KEY_CPAD_LEFT | KEY_CPAD_RIGHT);
+            if (dirs != 0 && dirs == heldAntes) {
+                heldFrames++;
+                if (heldFrames > 18 && (heldFrames % 6) == 0 &&
+                    (screen == SCR_LIST || screen == SCR_BUILD ||
+                     screen == SCR_CONTEXTO)) {
+                    if ((dirs & (KEY_DUP | KEY_CPAD_UP)) != 0) kDown |= KEY_DUP;
+                    if ((dirs & (KEY_DDOWN | KEY_CPAD_DOWN)) != 0) kDown |= KEY_DDOWN;
+                    if ((dirs & (KEY_DLEFT | KEY_CPAD_LEFT)) != 0) kDown |= KEY_DLEFT;
+                    if ((dirs & (KEY_DRIGHT | KEY_CPAD_RIGHT)) != 0) kDown |= KEY_DRIGHT;
+                }
+            } else {
+                heldAntes = dirs;
+                heldFrames = 0;
+            }
+        }
+        /* SELECT segurado mostra a ajuda da grade/pagina. */
+        {
+            int ajudaAgora = ((hidKeysHeld() & KEY_SELECT) != 0) &&
+                (screen == SCR_LIST || screen == SCR_BUILD);
+            if (ajudaAgora != ajudaSelect) { ajudaSelect = ajudaAgora; acted = 1; }
+        }
         /* Modal de busca por letra ativo na lista ou no seletor:
          * consome as teclas antes do tratamento normal da tela. */
         int inLetter = letterMode && (screen == SCR_LIST || screen == SCR_PICK);
 
-        if ((kDown & KEY_START) != 0) break;
+        /* START: na grade/pagina abre o menu do contexto (igual a
+         * Pokedex); no contexto volta; nas outras telas sai. */
+        if ((kDown & KEY_START) != 0) {
+            if (screen == SCR_LIST || screen == SCR_BUILD) {
+                contextoRetorno = screen;
+                contextoJogos = 0;
+                contextoSel = 0;
+                screen = SCR_CONTEXTO;
+                cancelConfirm(); acted = 1;
+                kDown &= ~(u32)KEY_START;
+            } else if (screen == SCR_CONTEXTO) {
+                screen = contextoRetorno;
+                contextoJogos = 0;
+                cancelConfirm(); acted = 1;
+                kDown &= ~(u32)KEY_START;
+            } else break;
+        }
 
         if (inLetter) {
             if ((kDown & KEY_DUP) != 0) {
@@ -2179,10 +2770,26 @@ int main(int argc, char** argv) {
 
         if ((kDown & KEY_DUP) != 0) {
             switch (screen) {
-            case SCR_MENU: menuSel = (menuSel + 4) % 5; break;
+            case SCR_MENU: menuSel = (menuSel + 3) % 4; break;
             case SCR_SAVES: if (saveCount > 0) saveSel = (saveSel + saveCount - 1) % saveCount; break;
             case SCR_PARTY: partySel = (partySel + 5) % 6; break;
-            case SCR_LIST: if (listIdxCount > 0) listSel = (listSel + listIdxCount - 1) % listIdxCount; break;
+            case SCR_LIST:
+                if (listIdxCount > 0) {
+                    listSel -= GRID_COLS;
+                    if (listSel < 0) listSel = 0;
+                }
+                break;
+            case SCR_BUILD:
+                if (varCount > 0) {
+                    int novo = varSel - 3;
+                    if (novo < 0) novo = varSel;
+                    if (novo != varSel) { varSel = novo; editDirty = 0; }
+                }
+                break;
+            case SCR_CONTEXTO:
+                if (contextoJogos) { if (jogoSel > 0) jogoSel--; }
+                else contextoSel = (contextoSel + 4) % 5;
+                break;
             case SCR_EDIT: editMoveSel(-1); break;
             case SCR_PICK: if (pickIdxCount > 0) pickSel = (pickSel + pickIdxCount - 1) % pickIdxCount; break;
             case SCR_CLONE_DEST: cloneDestSel = (cloneDestSel + 1) % 2; break;
@@ -2195,10 +2802,26 @@ int main(int argc, char** argv) {
         }
         if ((kDown & KEY_DDOWN) != 0) {
             switch (screen) {
-            case SCR_MENU: menuSel = (menuSel + 1) % 5; break;
+            case SCR_MENU: menuSel = (menuSel + 1) % 4; break;
             case SCR_SAVES: if (saveCount > 0) saveSel = (saveSel + 1) % saveCount; break;
             case SCR_PARTY: partySel = (partySel + 1) % 6; break;
-            case SCR_LIST: if (listIdxCount > 0) listSel = (listSel + 1) % listIdxCount; break;
+            case SCR_LIST:
+                if (listIdxCount > 0) {
+                    listSel += GRID_COLS;
+                    if (listSel >= listIdxCount) listSel = listIdxCount - 1;
+                }
+                break;
+            case SCR_BUILD:
+                if (varCount > 0) {
+                    int novo = varSel + 3;
+                    if (novo >= varCount) novo = varSel;
+                    if (novo != varSel) { varSel = novo; editDirty = 0; }
+                }
+                break;
+            case SCR_CONTEXTO:
+                if (contextoJogos) { if (jogoSel < 15) jogoSel++; }
+                else contextoSel = (contextoSel + 1) % 5;
+                break;
             case SCR_EDIT: editMoveSel(1); break;
             case SCR_PICK: if (pickIdxCount > 0) pickSel = (pickSel + 1) % pickIdxCount; break;
             case SCR_CLONE_DEST: cloneDestSel = (cloneDestSel + 1) % 2; break;
@@ -2214,13 +2837,40 @@ int main(int argc, char** argv) {
             cancelConfirm(); acted = 1;
         }
 
-        /* L/R na lista: pula para a primeira entrada da geracao
-         * seguinte/anterior. */
+        /* Esquerda/Direita: celula vizinha na grade, variacao
+         * vizinha na pagina. L/R: rola a grade de pagina; na
+         * pagina troca a variacao focada (igual a Pokedex). */
+        if ((kDown & KEY_DLEFT) != 0) {
+            if (screen == SCR_LIST && listIdxCount > 0) {
+                if (listSel > 0) listSel--;
+                cancelConfirm(); acted = 1;
+            } else if (screen == SCR_BUILD && varCount > 0) {
+                if (varSel > 0) { varSel--; editDirty = 0; }
+                cancelConfirm(); acted = 1;
+            }
+        }
+        if ((kDown & KEY_DRIGHT) != 0) {
+            if (screen == SCR_LIST && listIdxCount > 0) {
+                if (listSel < listIdxCount - 1) listSel++;
+                cancelConfirm(); acted = 1;
+            } else if (screen == SCR_BUILD && varCount > 0) {
+                if (varSel < varCount - 1) { varSel++; editDirty = 0; }
+                cancelConfirm(); acted = 1;
+            }
+        }
         if ((kDown & KEY_L) != 0) {
-            if (screen == SCR_LIST) { listJumpGen(-1); cancelConfirm(); acted = 1; }
+            if (screen == SCR_LIST) { rolarGrade(-1); cancelConfirm(); acted = 1; }
+            else if (screen == SCR_BUILD && varCount > 0) {
+                varSel = (varSel + varCount - 1) % varCount;
+                editDirty = 0; cancelConfirm(); acted = 1;
+            }
         }
         if ((kDown & KEY_R) != 0) {
-            if (screen == SCR_LIST) { listJumpGen(1); cancelConfirm(); acted = 1; }
+            if (screen == SCR_LIST) { rolarGrade(1); cancelConfirm(); acted = 1; }
+            else if (screen == SCR_BUILD && varCount > 0) {
+                varSel = (varSel + 1) % varCount;
+                editDirty = 0; cancelConfirm(); acted = 1;
+            }
         }
 
         if ((kDown & KEY_X) != 0) {
@@ -2240,36 +2890,32 @@ int main(int argc, char** argv) {
                 }
                 acted = 1;
             } else if (screen == SCR_BUILD) {
-                /* X = editar o build (so se injetavel e com save). */
-                const BuildPokemon* b = effectiveBuild();
-                if (build_e_vitrine(b, jogo_atual_gen())) {
-                    setMsg("So de vitrine neste jogo.", COL_RED);
-                } else if (!curBuf || !curGame) {
-                    setMsg("Carregue um save primeiro p/ editar (as opcoes dependem do jogo).", COL_RED);
+                /* X = clonar a variacao focada (2x confirma). A
+                 * trava final continua em doClone(). */
+                if (!varInjetavel || varCount == 0) {
+                    setMsg("Nao da pra injetar neste jogo.", COL_RED);
+                    cancelConfirm();
+                } else if (!needConfirm || confirmKind != CONF_CLONE) {
+                    needConfirm = 1; confirmKind = CONF_CLONE;
+                    setMsg("X de novo p/ CLONAR este Pokemon!", COL_YELLOW);
                 } else {
-                    if (!editDirty) editBuild = *curBuild();
-                    editSel = 0;
-                    screen = SCR_EDIT;
-                    setMsg("Edite o build. A escolhe, Y restaura.", COL_CYAN);
+                    cancelConfirm();
+                    if (!curBuf || !curGame) {
+                        clonePending = 1;
+                        screen = SCR_SAVES;
+                        setMsg("Escolha o save p/ clonar.", COL_YELLOW);
+                    } else {
+                        cloneDestSel = 0;
+                        screen = SCR_CLONE_DEST;
+                    }
                 }
-                cancelConfirm(); acted = 1;
+                acted = 1;
             } else if (screen == SCR_LIST) {
-                if (listSearch) {
-                    listSearch = 0;
-                    rebuildListIndex();
-                    listSel = 0;
-                    setMsg("Filtro limpo.", COL_GREEN);
-                } else if (!curBuf || !curGame) {
-                    /* Sem save nao ha jogo para filtrar: a lista ja
-                     * mostra tudo; X so alterna com save carregado. */
-                    setMsg("Sem save: mostrando tudo. Carregue um save p/ filtrar.", COL_YELLOW);
-                } else {
-                    /* Opcao B: X alterna "so os do jogo" <-> "ver todos". */
-                    listSoDoJogo = listSoDoJogo ? 0 : 1;
-                    listSel = 0;
-                    rebuildListIndex();
-                    setMsg(listSoDoJogo ? "So os do jogo." : "Ver todos (vitrine com aura).", COL_CYAN);
-                }
+                /* X troca especies/formas (igual ao X da Pokedex). */
+                listFormas = listFormas ? 0 : 1;
+                listSel = 0;
+                rebuildListIndex();
+                setMsg(listFormas ? "Grade: FORMAS." : "Grade: ESPECIES.", COL_CYAN);
                 cancelConfirm(); acted = 1;
             } else if (screen == SCR_PICK) {
                 if (pickSearch) {
@@ -2293,14 +2939,9 @@ int main(int argc, char** argv) {
                     doMoneyMax();
                 }
                 acted = 1;
-            } else if (screen == SCR_LIST) {
-                /* SELECT alterna especies <-> formas. */
-                listFormas = listFormas ? 0 : 1;
-                listSel = 0;
-                rebuildListIndex();
-                setMsg(listFormas ? "Visao: FORMAS." : "Visao: ESPECIES.", COL_CYAN);
-                cancelConfirm(); acted = 1;
             }
+            /* Na grade/pagina, SELECT segurado mostra a ajuda
+             * (tratado no inicio do loop). */
         }
 
         if ((kDown & KEY_A) != 0) {
@@ -2309,15 +2950,11 @@ int main(int argc, char** argv) {
                 cancelConfirm();
                 if (menuSel == 0) { screen = SCR_SAVES; }
                 else if (menuSel == 1) {
-                    listType = 0; listFormas = 0; listSearch = 0; listSel = 0;
+                    listFormas = 0; listSearch = 0;
                     rebuildListIndex(); editDirty = 0; screen = SCR_LIST;
                 }
-                else if (menuSel == 2) {
-                    listType = 1; listFormas = 0; listSearch = 0; listSel = 0;
-                    rebuildListIndex(); editDirty = 0; screen = SCR_LIST;
-                }
-                else if (menuSel == 3) { ajudaSel = 0; screen = SCR_AJUDA; }
-                else if (menuSel == 4) {
+                else if (menuSel == 2) { ajudaSel = 0; screen = SCR_AJUDA; }
+                else if (menuSel == 3) {
                     if (audio_toggle_mute()) setMsg("Musica mutada.", COL_YELLOW);
                     else setMsg("Musica ligada.", COL_GREEN);
                 }
@@ -2355,37 +2992,77 @@ int main(int argc, char** argv) {
                     break;
                 }
                 editDirty = 0;
+                varSel = 0;
+                carregarVariacoes();
                 screen = SCR_BUILD;
                 acted = 1;
                 break;
             case SCR_BUILD: {
-                const BuildPokemon* b = effectiveBuild();
-                if (build_e_vitrine(b, jogo_atual_gen())) {
-                    /* Showcase: recusa e nao faz nada (nem vai para
-                     * o destino do clone, nem escreve). A trava em
-                     * doClone() e a garantia final. */
-                    setMsg("So de vitrine neste jogo. Nao pode clonar.", COL_RED);
-                    cancelConfirm();
-                    acted = 1;
-                    break;
-                }
-                if (!needConfirm || confirmKind != CONF_CLONE) {
-                    needConfirm = 1; confirmKind = CONF_CLONE;
-                    setMsg("A de novo p/ CLONAR este Pokemon!", COL_YELLOW);
+                /* A = editar a variacao focada (so opcoes legais no
+                 * jogo carregado; sem save nao da, as opcoes
+                 * dependem do jogo). */
+                cancelConfirm();
+                if (!varInjetavel || varCount == 0) {
+                    setMsg("Nao da pra injetar neste jogo.", COL_RED);
+                } else if (!curBuf || !curGame) {
+                    setMsg("Carregue um save primeiro p/ editar.", COL_RED);
+                } else if (build_e_vitrine(effectiveBuild(), jogo_atual_gen())) {
+                    setMsg("Nao da pra injetar neste jogo.", COL_RED);
                 } else {
-                    cancelConfirm();
-                    if (!curBuf || !curGame) {
-                        clonePending = 1;
-                        screen = SCR_SAVES;
-                        setMsg("Escolha o save p/ clonar.", COL_YELLOW);
-                    } else {
-                        cloneDestSel = 0;
-                        screen = SCR_CLONE_DEST;
-                    }
+                    if (!editDirty) editBuild = varBuilds[varSel];
+                    editSel = 0;
+                    screen = SCR_EDIT;
+                    setMsg("Edite a variacao. A escolhe, Y restaura.", COL_CYAN);
                 }
                 acted = 1;
                 break;
             }
+            case SCR_CONTEXTO:
+                cancelConfirm();
+                if (contextoJogos) {
+                    if (curBuf && curGame) {
+                        setMsg("Com save, o jogo e o do save.", COL_YELLOW);
+                    } else {
+                        ctxJogoBrowse = jogoSel;
+                        contextoJogos = 0;
+                        listSel = 0;
+                        rebuildListIndex();
+                        if (contextoRetorno == SCR_BUILD) carregarVariacoes();
+                        snprintf(tmpMsg, sizeof(tmpMsg), "Navegando: %s",
+                                 builds_db_jogo_nome(ctxJogoBrowse));
+                        setMsg(tmpMsg, COL_CYAN);
+                        screen = contextoRetorno;
+                    }
+                } else if (contextoSel == 0) {
+                    if (curBuf && curGame)
+                        setMsg("Com save, o jogo e o do save.", COL_YELLOW);
+                    else {
+                        contextoJogos = 1;
+                        jogoSel = ctxJogoBrowse;
+                    }
+                } else if (contextoSel == 1) {
+                    listSoDoJogo = listSoDoJogo ? 0 : 1;
+                    listSel = 0;
+                    rebuildListIndex();
+                    setMsg(listSoDoJogo ? "So os deste jogo." : "Mostrando todos.",
+                           COL_CYAN);
+                } else if (contextoSel == 2) {
+                    listFormas = listFormas ? 0 : 1;
+                    listSel = 0;
+                    rebuildListIndex();
+                    if (contextoRetorno == SCR_BUILD) {
+                        varSel = 0; editDirty = 0; carregarVariacoes();
+                    }
+                    setMsg(listFormas ? "Grade: FORMAS." : "Grade: ESPECIES.",
+                           COL_CYAN);
+                } else if (contextoSel == 3) {
+                    ajudaSel = 0;
+                    screen = SCR_AJUDA;
+                } else {
+                    screen = contextoRetorno;
+                }
+                acted = 1;
+                break;
             case SCR_EDIT:
                 cancelConfirm();
                 if (!editFieldVisible(editSel)) {
@@ -2406,7 +3083,7 @@ int main(int argc, char** argv) {
                 } else {
                     int opt = pickIdx[pickSel];
                     if (pickOpts[opt].vitrine) {
-                        setMsg("So de vitrine, nao pode escolher.", COL_RED);
+                        setMsg("Nao pode escolher neste jogo.", COL_RED);
                     } else {
                         char nm[64];
                         applyPickOption(opt);
@@ -2475,6 +3152,10 @@ int main(int argc, char** argv) {
             case SCR_PICK: screen = SCR_EDIT; break;
             case SCR_CLONE_DEST: screen = SCR_BUILD; break;
             case SCR_CLONE_SLOT: screen = SCR_CLONE_DEST; break;
+            case SCR_CONTEXTO:
+                if (contextoJogos) contextoJogos = 0;
+                else screen = contextoRetorno;
+                break;
             case SCR_AJUDA: screen = SCR_MENU; break;
             case SCR_AJUDA_TEXTO: screen = SCR_AJUDA; break;
             case SCR_TM: screen = SCR_AJUDA; break;
@@ -2498,10 +3179,15 @@ int main(int argc, char** argv) {
                 letterMode = 1;
                 pickLetter = pickSearch ? pickSearch : 'A';
                 cancelConfirm(); acted = 1;
+            } else if (screen == SCR_BUILD) {
+                screen = SCR_LIST;
+                letterMode = 1;
+                pickLetter = listSearch ? listSearch : 'A';
+                cancelConfirm(); acted = 1;
             } else if (screen == SCR_EDIT) {
-                editBuild = *curBuild();
+                if (varCount > 0) editBuild = varBuilds[varSel];
                 editDirty = 0;
-                setMsg("Build original restaurado.", COL_GREEN);
+                setMsg("Variacao original restaurada.", COL_GREEN);
                 cancelConfirm(); acted = 1;
             }
         }
@@ -2510,10 +3196,22 @@ int main(int argc, char** argv) {
          * o A do SCR_SAVES ja carregou o save; aqui desviamos para o
          * destino do clone em vez do time. */
         if (clonePending && screen == SCR_PARTY) {
+            /* O contexto trocou para o jogo do save: recarrega as
+             * variacoes e revalida antes de liberar a escrita. Se
+             * a especie nao injeta neste save, volta para a pagina
+             * com contorno vermelho e nada e escrito. */
             clonePending = 0;
-            cloneDestSel = 0;
-            screen = SCR_CLONE_DEST;
-            setMsg("Save escolhido. Para onde clonar?", COL_YELLOW);
+            editDirty = 0;
+            rebuildListIndex();
+            carregarVariacoes();
+            if (!varInjetavel) {
+                screen = SCR_BUILD;
+                setMsg("Nao da pra injetar neste save.", COL_RED);
+            } else {
+                cloneDestSel = 0;
+                screen = SCR_CLONE_DEST;
+                setMsg("Save escolhido. Para onde clonar?", COL_YELLOW);
+            }
             acted = 1;
         }
 
@@ -2525,6 +3223,10 @@ int main(int argc, char** argv) {
 
     freeCurSave();
     sprite_liberar(&curSprite);
+    {
+        int i;
+        for (i = 0; i < GRID_PER_PAGE; i++) sprite_liberar(&gradeSprites[i]);
+    }
     /* Desliga o NDSP ANTES de sair: com um canal ativo e a thread
      * alimentando, o aperto de HOME/START pode travar na espera do
      * DSP (licao do 3dsFM — ver README, secao de musica). */

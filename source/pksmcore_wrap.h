@@ -170,6 +170,16 @@ int pksmcore_generation(void);
  * Gen 3 o core nao distingue os jogos gemeos (Red/Blue/Yellow e
  * Ruby/Sapphire, FireRed/LeafGreen): o nome sai combinado. */
 int pksmcore_game_name(char* out, size_t n);
+/* Codigo de versao do save aberto (valores do enum GameVersion do
+ * core, documentados no topo deste arquivo: S 1, R 2, E 3, FR 4,
+ * LG 5, HG 7, SS 8, D 10, P 11, Pt 12, W 20, B 21, W2 22, B2 23,
+ * X 24, Y 25, AS 26, OR 27, SN 30, MN 31, US 32, UM 33, RD 35,
+ * GN 36, BU 37, YW 38, GD 39, SV 40, C 41). 0 = sem sessao ou
+ * versao fora da lista. E o que liga o save ao grupo de jogos da
+ * base 3+3 (builds_db_jogo_por_version) sem adivinhar pelo nome
+ * da pasta. Gemeos: o core devolve S p/ Ruby/Sapphire e FR p/
+ * FireRed/LeafGreen — o mesmo agrupamento da base. */
+int pksmcore_version_id(void);
 /* Cap de dinheiro do save aberto: 999999 em Gen 1-5, 9999999 em
  * Gen 6/7. 0 sem sessao. */
 uint32_t pksmcore_money_max(void);

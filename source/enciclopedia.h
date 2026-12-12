@@ -6,7 +6,7 @@
  * Cada topico e um texto com quebras de linha; a tela de ajuda
  * rola o texto com Cima/Baixo. Linhas com no maximo 40 colunas. */
 
-#define AJUDA_N_TOPICOS 9
+#define AJUDA_N_TOPICOS 10
 
 static const char* const AJUDA_TITULOS[AJUDA_N_TOPICOS] = {
     "O que e Nature?",
@@ -17,7 +17,8 @@ static const char* const AJUDA_TITULOS[AJUDA_N_TOPICOS] = {
     "O que e Shiny?",
     "O que e Pokerus?",
     "Sobre / Creditos",
-    "Geracoes (Gen 1-7)"
+    "Geracoes (Gen 1-7)",
+    "Grade e variacoes 3+3"
 };
 
 static const char* const AJUDA_TEXTOS[AJUDA_N_TOPICOS] = {
@@ -312,8 +313,43 @@ static const char* const AJUDA_TEXTOS[AJUDA_N_TOPICOS] = {
     "sao fisicos.\n"
     "\n"
     "SO VALE O QUE O JOGO\n"
-    "ACEITA: o resto fica\n"
-    "so de vitrine."
+    "ACEITA: o resto ganha\n"
+    "contorno vermelho e\n"
+    "nao injeta.",
+    /* 9 - Grade e variacoes 3+3 */
+    "GRADE E VARIACOES\n"
+    "\n"
+    "A grade mostra todos os\n"
+    "1025 Pokemon. Quem nao\n"
+    "injeta no jogo do\n"
+    "contexto tem CONTORNO\n"
+    "VERMELHO na celula.\n"
+    "\n"
+    "Sem save, escolha o jogo\n"
+    "no menu START da grade.\n"
+    "Com save, o jogo e o do\n"
+    "save, lido pelo core.\n"
+    "\n"
+    "Na pagina de cada Pokemon\n"
+    "legitimo no jogo ha 6\n"
+    "variacoes prontas:\n"
+    "3 competitivas e\n"
+    "3 de historia, so com\n"
+    "golpes, habilidade e\n"
+    "item legais naquele jogo.\n"
+    "\n"
+    "A edita a variacao (so\n"
+    "opcoes legais), X clona\n"
+    "(aperte 2x), L/R troca\n"
+    "a variacao, Y busca,\n"
+    "START abre o contexto e\n"
+    "SELECT segurado ajuda.\n"
+    "\n"
+    "Variacao marcada como\n"
+    "sugestao foi gerada por\n"
+    "modelo; curado e curado\n"
+    "adaptado vieram das\n"
+    "listas revisadas."
 };
 
 /* TM01-TM100 -> ID do golpe (lista Gen 6: X/Y/ORAS). */
