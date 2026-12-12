@@ -32,7 +32,16 @@
 #define AUDIO_DIR_SONGS "sdmc:/3ds/PokemonSaveEditor/songs"
 #define AUDIO_DIR_APP "sdmc:/3ds/PokemonSaveEditor"
 #define AUDIO_CONFIG AUDIO_DIR_APP "/config.txt"
-#define AUDIO_EMBUTIDO "romfs:/audio.mp3"
+/* Faixa embutida principal (2026-12-12): stoner rock nosso, WAV
+ * PCM16 mono 22050 Hz em romfs:/bgm.wav, em loop sem corte (a
+ * leitura volta ao inicio do chunk "data" dentro do mesmo buffer).
+ * O MP3 do Mewmore (romfs:/audio.mp3) continua embutido como
+ * RESERVA: so toca se o WAV faltar ou estiver invalido. MP3s do
+ * usuario em songs/ continuam com prioridade sobre os dois. */
+#define AUDIO_EMBUTIDO_WAV "romfs:/bgm.wav"
+#define AUDIO_EMBUTIDO_MP3 "romfs:/audio.mp3"
+#define AUDIO_WAV_TAXA 22050    /* metade de 44100: upsample x2 */
+#define AUDIO_WAV_BUF 2048      /* amostras de leitura por vez */
 
 /* ------------------------------------------------------------------ */
 /* Estado.                                                             */
@@ -58,6 +67,17 @@ static int g_inlen = 0;
 static int g_eof = 0;
 static int g_primeiro_frame = 1;
 static int g_faixa_invalida = 0;
+
+/* Estado da faixa WAV embutida (so usado quando g_eh_wav). */
+static int g_eh_wav = 0;
+static long g_wav_inicio = 0;   /* offset do chunk "data" */
+static long g_wav_tamanho = 0;  /* bytes do chunk "data" (par) */
+static long g_wav_restante = 0; /* bytes ainda nao lidos do data */
+static s16 g_wav_buf[AUDIO_WAV_BUF]; /* WAV e little-endian, igual ao ARM11 do 3DS */
+static int g_wav_pos = 0;       /* proxima amostra do staging */
+static int g_wav_len = 0;       /* amostras validas no staging */
+static s16 g_wav_prev = 0;      /* ultima amostra (upsample x2) */
+static int g_wav_tem_prev = 0;
 
 /* ------------------------------------------------------------------ */
 /* Config (mudo) persistida no SD.                                     */
@@ -116,9 +136,22 @@ static void audio_montar_playlist(void)
         qsort(g_faixas, (size_t)g_nfaixas, sizeof(g_faixas[0]), cmp_str);
     }
     if (g_nfaixas == 0) {
-        /* Embutido no romfs (PKSM 6.x: assets/romfs/audio.mp3). */
-        snprintf(g_faixas[0], sizeof(g_faixas[0]), "%s", AUDIO_EMBUTIDO);
-        g_nfaixas = 1;
+        /* Embutidos no romfs, nesta ordem: o WAV nosso primeiro
+         * (loop infinito; o MP3 so e alcancado se o WAV faltar ou
+         * estiver invalido). So entram os que existem de verdade,
+         * para a thread nao ficar tentando abrir arquivo ausente
+         * a cada volta da playlist. */
+        const char* embutidos[2] = {AUDIO_EMBUTIDO_WAV,
+                                    AUDIO_EMBUTIDO_MP3};
+        int i;
+        for (i = 0; i < 2; i++) {
+            FILE* f = fopen(embutidos[i], "rb");
+            if (!f) continue;
+            fclose(f);
+            snprintf(g_faixas[g_nfaixas], sizeof(g_faixas[0]),
+                     "%s", embutidos[i]);
+            g_nfaixas++;
+        }
     }
     g_faixa_atual = 0;
 }
@@ -184,12 +217,147 @@ static int audio_decodificar(s16* out, int max_amostras)
     return total;
 }
 
+/* ------------------------------------------------------------------ */
+/* WAV embutido (romfs:/bgm.wav): PCM16 mono 22050 Hz, loop sem
+ * corte. O canal NDSP continua a 44100 Hz (o mesmo do MP3): cada
+ * amostra do WAV vira 2 por interpolacao linear com a anterior,
+ * inclusive na volta do loop (a ultima amostra interpola com a
+ * primeira). Assim nada muda no canal, no mute nem nos buffers.   */
+/* ------------------------------------------------------------------ */
+static u32 audio_le32(const u8* p)
+{
+    return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) |
+           ((u32)p[3] << 24);
+}
+
+static u16 audio_le16(const u8* p)
+{
+    return (u16)((u16)p[0] | ((u16)p[1] << 8));
+}
+
+/* Le o cabecalho RIFF/WAVE de g_arq (ja aberto). So aceita o
+ * formato exato do nosso bgm.wav: PCM (1), mono, 22050 Hz, 16 bits.
+ * Qualquer outra coisa = faixa invalida e a thread cai para a
+ * proxima (o MP3 de reserva). Retorna 1 se o WAV e tocavel. */
+static int audio_wav_abrir(void)
+{
+    u8 cab[12];
+    int fmt_ok = 0;
+    long data_inicio = -1;
+    long data_tamanho = 0;
+    if (fread(cab, 1, sizeof(cab), g_arq) != sizeof(cab)) return 0;
+    if (memcmp(cab, "RIFF", 4) != 0 ||
+        memcmp(cab + 8, "WAVE", 4) != 0) return 0;
+    for (;;) {
+        u8 ch[8];
+        u32 tam;
+        long pos;
+        if (fread(ch, 1, sizeof(ch), g_arq) != sizeof(ch)) break;
+        tam = audio_le32(ch + 4);
+        pos = ftell(g_arq);
+        if (pos < 0) return 0;
+        if (memcmp(ch, "fmt ", 4) == 0 && tam >= 16) {
+            u8 fmt[16];
+            if (fread(fmt, 1, sizeof(fmt), g_arq) != sizeof(fmt))
+                return 0;
+            if (audio_le16(fmt) != 1 ||          /* PCM */
+                audio_le16(fmt + 2) != 1 ||      /* mono */
+                audio_le32(fmt + 4) != AUDIO_WAV_TAXA ||
+                audio_le16(fmt + 14) != 16)      /* 16 bits */
+                return 0;
+            fmt_ok = 1;
+        } else if (memcmp(ch, "data", 4) == 0) {
+            data_inicio = pos;
+            data_tamanho = (long)(tam & ~1u); /* amostras inteiras */
+            if (fmt_ok) break; /* fmt antes do data: caminho normal */
+        }
+        /* Pula o resto do chunk (+ byte de alinhamento se impar). */
+        if (fseek(g_arq, pos + (long)tam + (long)(tam & 1u),
+                  SEEK_SET) != 0) break;
+        if (fmt_ok && data_inicio >= 0) break;
+    }
+    if (!fmt_ok || data_inicio < 0 || data_tamanho <= 0) return 0;
+    /* Confere que o data cabe no arquivo (WAV truncado nao toca). */
+    if (fseek(g_arq, 0, SEEK_END) != 0) return 0;
+    if (ftell(g_arq) < data_inicio + data_tamanho) return 0;
+    if (fseek(g_arq, data_inicio, SEEK_SET) != 0) return 0;
+    g_wav_inicio = data_inicio;
+    g_wav_tamanho = data_tamanho;
+    g_wav_restante = data_tamanho;
+    g_wav_pos = 0;
+    g_wav_len = 0;
+    g_wav_tem_prev = 0;
+    return 1;
+}
+
+/* Proxima amostra do WAV; no fim do data volta ao inicio (loop).
+ * Retorna 1 e grava em *out, ou 0 se o arquivo falhou de vez. */
+static int audio_wav_amostra(s16* out)
+{
+    if (g_wav_pos >= g_wav_len) {
+        long quer;
+        size_t lidos;
+        if (g_wav_restante <= 0) { /* fim: loop sem corte */
+            if (fseek(g_arq, g_wav_inicio, SEEK_SET) != 0) return 0;
+            g_wav_restante = g_wav_tamanho;
+        }
+        quer = g_wav_restante;
+        if (quer > (long)sizeof(g_wav_buf))
+            quer = (long)sizeof(g_wav_buf);
+        lidos = fread(g_wav_buf, 1, (size_t)quer, g_arq);
+        if (lidos < 2) return 0; /* arquivo quebrou no meio */
+        g_wav_restante -= (long)(lidos & ~(size_t)1);
+        g_wav_len = (int)(lidos / 2);
+        g_wav_pos = 0;
+    }
+    *out = g_wav_buf[g_wav_pos++];
+    return 1;
+}
+
+/* Enche out com max_amostras a 44100 Hz (upsample x2 do WAV).
+ * Nunca retorna 0 (loop infinito); -1 so se o arquivo falhar,
+ * e ai a thread pula para a faixa de reserva. */
+static int audio_decodificar_wav(s16* out, int max_amostras)
+{
+    int total = 0;
+    while (total + 2 <= max_amostras) {
+        s16 s;
+        if (!audio_wav_amostra(&s)) return -1;
+        if (!g_wav_tem_prev) {
+            g_wav_prev = s;
+            g_wav_tem_prev = 1;
+        }
+        out[total++] = (s16)(((int)g_wav_prev + (int)s) / 2);
+        out[total++] = s;
+        g_wav_prev = s;
+    }
+    return total;
+}
+
+/* Despacha para o decodificador da faixa atual (WAV ou MP3). */
+static int audio_preencher(s16* out, int max_amostras)
+{
+    if (g_eh_wav) return audio_decodificar_wav(out, max_amostras);
+    return audio_decodificar(out, max_amostras);
+}
+
 static int audio_abrir_faixa(void)
 {
+    const char* caminho;
+    size_t L;
     if (g_arq) { fclose(g_arq); g_arq = NULL; }
     if (g_nfaixas <= 0) return 0;
-    g_arq = fopen(g_faixas[g_faixa_atual], "rb");
+    caminho = g_faixas[g_faixa_atual];
+    g_arq = fopen(caminho, "rb");
     if (!g_arq) return 0;
+    L = strlen(caminho);
+    g_eh_wav = (L > 4 && strcasecmp(caminho + L - 4, ".wav") == 0);
+    if (g_eh_wav && !audio_wav_abrir()) {
+        fclose(g_arq);
+        g_arq = NULL;
+        g_eh_wav = 0;
+        return 0; /* WAV invalido: a thread tenta a proxima faixa */
+    }
     mp3dec_init(&g_dec);
     g_inpos = 0;
     g_inlen = 0;
@@ -233,7 +401,7 @@ static void audio_thread(void* arg)
                        AUDIO_BUF_SAMPLES * sizeof(s16));
                 n = AUDIO_BUF_SAMPLES;
             } else {
-                n = audio_decodificar((s16*)g_wave[i].data_vaddr,
+                n = audio_preencher((s16*)g_wave[i].data_vaddr,
                                       AUDIO_BUF_SAMPLES);
             }
             if (n < 0) goto proxima_faixa; /* taxa invalida */
@@ -258,7 +426,7 @@ static void audio_thread(void* arg)
                            AUDIO_BUF_SAMPLES * sizeof(s16));
                     n = AUDIO_BUF_SAMPLES;
                 } else {
-                    n = audio_decodificar((s16*)g_wave[i].data_vaddr,
+                    n = audio_preencher((s16*)g_wave[i].data_vaddr,
                                           AUDIO_BUF_SAMPLES);
                 }
                 if (n < 0) goto proxima_faixa; /* taxa invalida */
