@@ -4,12 +4,15 @@ Editor de saves de Pokémon para Nintendo 3DS, por **Darkness Metal**.
 
 Edite o save do seu jogo Pokémon **direto no 3DS**, sem PC: dinheiro
 máximo, nível 100, trocar shiny e **clonar Pokémon pré-montados**
-para o time ou para a caixa — **todos os 1025 Pokémon (Gens 1–9)**,
-cada um com um build competitivo semi-pronto e um build de história,
-que você pode **editar** (golpes, habilidade, nature e item) antes de
-clonar. Tudo em português brasileiro, com enciclopédia dentro do app,
-**sprites dos Pokémon** nas telas de lista, detalhes e time — como
-no PKSM original — e **música de fundo** (a mesma do PKSM 6.x).
+para o time ou para a caixa — **grade estilo PKSM (Opção A)** com
+todos os 1025 Pokémon e, para cada espécie legítima em cada um dos
+**16 grupos de jogos Gen 1–7, 3 variações competitivas + 3 de
+história** prontas e legais naquele jogo, que você pode **editar**
+(golpes, habilidade, nature e item) antes de clonar. Quem não injeta
+no jogo do contexto aparece igual aos demais, só com **contorno
+vermelho**. Tudo em português brasileiro, com enciclopédia dentro do
+app, **sprites embutidos** e **música de fundo** própria (stoner
+rock; o remix do Mewmore continua como reserva).
 
 > **Aviso importante:** esta é a versão 2 e **não foi testada em um
 > save real nem em um 3DS**. O motor de saves agora é o PKSM-Core
@@ -222,220 +225,124 @@ carregado e verifica contra esse mesmo cap.
 
 ## Controles
 
-Os controles seguem os do **PKSM** (botões e tela tátil), pesquisados no
-repositório `FlagBrew/PKSM` — ver o mapeamento completo em
-`docs/controles-pksm.md`. Regras do usuário que prevalecem sobre o PKSM:
-**X** = alternar a lista (só os do jogo ↔ ver todos, Opção B),
-**SELECT** = espécies/formas, **L/R** = pular geração, **START** = minimizar.
+Na grade e na página os botões são **os mesmos da Pokédex 3DS
+Edition aprovada** (estilo PKSM): D-pad/Circle Pad move, **A** abre a
+página / edita a variação, **B** volta, **L/R** rola a grade de
+página (na página, troca a variação focada), **X** troca
+espécies/formas na grade e **clona** na página (aperte 2x), **Y**
+busca por letra, **START** abre o menu do contexto, **SELECT
+segurado** mostra a ajuda da tela. Nas outras telas, START sai.
+Pesquisa original dos controles do PKSM: `docs/controles-pksm.md`.
 
-### Tela tátil (igual ao PKSM)
-- A tela de baixo é a interativa (a de cima só mostra informação, como
-  no PKSM). O toque é **edge-triggered** (só vale no frame em que o dedo
-  encosta), igual ao `ClickButton` do PKSM.
-- **1º toque numa linha = seleciona; 2º toque na mesma linha = ação
-  principal** (o mesmo que apertar A). Botões desenhados na tela
-  (`[Clonar]`, `[Editar]`, `[Voltar]`, `[Ver todos]`, `[Busca]`,
-  `[Nv 100]`, `[Shiny]`, `[$ MAX]`, `[Restaurar]`, `[Atualizar]`,
-  `[Aplicar]`, `[Limpar]`, `[Cancelar]`) executam ao tocar.
-- O toque **complementa** os botões, nunca os substitui: tudo o que dá
-  para fazer com toque também dá com os botões. Não há arrastar para
-  rolar (o PKSM também não tem).
-- Diferença anotada: no PKSM as linhas das listas **não** são tocáveis
-  (só botões/slots); aqui elas são, porque o usuário pediu toque nas
-  linhas. Outras diferenças (X não é Clonar, sem ZL/ZR, sem teclado
-  swkbd, busca por letra A–Z): ver `docs/controles-pksm.md` §4–5.
+### Tela tátil
+- A tela de baixo é a interativa; a de cima mostra o selecionado
+  grande e o detalhe da variação focada.
+- **Grade 6×5**: 1º toque seleciona, 2º toque no mesmo Pokémon abre
+  a página. Botões **Buscar / Jogo / Formas / Ajuda** e **barrinha
+  lateral** tocável/arrastável para rolar as páginas.
+- **Página**: 6 cards de variação (3 competitivas em cima, 3 de
+  história embaixo); 1º toque foca, 2º edita. Botões **Editar /
+  Clonar / Voltar** executam ao tocar.
+- O toque complementa os botões, nunca os substitui.
 
 ### Menu principal
 - **D-pad**: escolher — **A**: abrir — **START**: sair
-- Opções: Meus Saves / Lista COMPETITIVO / Lista HISTÓRIA / Enciclopédia / Música: ligada/desligada (A muta/desmuta; a escolha fica salva)
+- Opções: Meus Saves / Pokémon (grade e variações 3+3) /
+  Enciclopédia / Música: ligada/desligada (A muta/desmuta)
 
 ### Meus Saves (time)
 - **D-pad**: escolher o slot do time — **A**: nível 100 (aperte 2x)
 - **X**: trocar shiny (aperte 2x) — **SELECT**: dinheiro MAX (aperte 2x)
 - **B**: voltar — **Y**: restaurar o backup `.bak` — **START**: sair
 
-### Listas de builds (todos os Pokémon)
-- **D-pad**: navegar (10 por página) — **A**: ver detalhes
-- **L/R**: pular de geração — **Y**: busca por letra — **SELECT**: alternar espécies/formas
-- **X**: alterna **só os do jogo** ↔ **ver todos** — por padrão a lista mostra só os Pokémon do jogo carregado; com X aparecem os 1025, e os de jogos posteriores ficam com aura vermelha de vitrine (se houver filtro de letra ativo, X limpa o filtro primeiro). O cabeçalho mostra a visão atual — "Lista — Unova (649)" filtrada, "Lista — Todos (1025)" completa — e a ação do X na própria tela. **Sem save carregado**, a lista mostra tudo e X não filtra (não há jogo para filtrar).
-- Na tela de detalhes: **A** (2x) clona o Pokémon — **X**: editar o build (só se for clonável e houver save carregado)
-- Depois escolha o destino: **Time** (escolhe o slot — o Pokémon que
-  estiver lá é **substituído**) ou **Caixa** (primeiro espaço livre).
-- Se nenhum save estiver carregado, o app pede para escolher o save.
-- Pokémon de jogos posteriores (só de vitrine) têm **aura vermelha**
-  ao redor do quadro e **não podem ser clonados** — o app recusa e
-  não escreve nada (ver "Todos os Pokémon + aura vermelha" abaixo).
+### Grade e página (variações 3+3)
+- **Sem save**: navegue escolhendo o jogo no menu **START** (ou no
+  botão Jogo). Nada é escrito.
+- **Com save**: o jogo do contexto é o **do save**, pela versão que
+  o PKSM-Core lê do conteúdo — nunca adivinhado pelo nome da pasta.
+  Se a versão exata não for reconhecida, nada é injetado.
+- A grade mostra **todos** por padrão; o menu START pode filtrar
+  "só os deste jogo". Quem não injeta no contexto tem **contorno
+  vermelho** na célula e nos cards, sem texto de selo na tela. Na
+  página dele, as variações mostradas são as do primeiro jogo em
+  que ele é legítimo (o cabeçalho diz qual), só para consulta.
+- Na página: **A** edita a variação focada (precisa de save
+  carregado), **X** (2x) clona. Destino: **Time** (escolhe o slot —
+  quem estiver lá é **substituído**) ou **Caixa** (primeiro livre).
+  Sem save, o app pede para escolher o save e **revalida** espécie
+  e variação no jogo daquele save antes de liberar a escrita.
+- Origem honesta em cada card: **curado**, **curado adaptado** ou
+  **sugestão** (gerada por modelo, nunca fingindo curadoria).
 
-### Tela de edição (X nos detalhes)
-- **D-pad**: escolher o campo (Golpe 1–4, Habilidade, Nature, Item) — **A**: abrir o seletor de opções — **B**: voltar aos detalhes mantendo as edições — **Y**: restaurar o build original
-- No seletor: **D-pad** navega (10 por página), **Y** busca por letra, **A** escolhe. Opções incompatíveis com o jogo carregado aparecem em vermelho com "(vitrine)" e **não podem ser escolhidas**.
+### Tela de edição (A na página)
+- **D-pad**: escolher o campo (Golpe 1–4, Habilidade, Nature, Item)
+  — **A**: abrir o seletor — **B**: voltar à página mantendo as
+  edições — **Y**: restaurar a variação original.
+- No seletor: **D-pad** navega, **Y** busca por letra, **A** escolhe.
+  Opção incompatível com o jogo carregado tem **contorno vermelho**
+  e **não pode ser escolhida**.
 
 ### Enciclopédia / Ajuda
 - Tópicos: Nature, Ability, Itens segurados, TM e HM, Key Items,
-  Shiny e Pokérus, **Gerações (Gen 1–7)**, além da lista completa de
-  TMs (TM01–TM100) e do tópico Sobre / Créditos (música de fundo e
-  como mutar).
+  Shiny, Pokérus, Sobre / Créditos, Gerações (Gen 1–7), **Grade e
+  variações 3+3**, além da lista de TMs (TM01–TM100).
 - **D-pad**: rolar — **B**: voltar.
 
-### Comparado com o PKSM (resumo)
-Tabela completa, tela por tela e com fontes: `docs/controles-pksm.md` (§3).
+## Todos os Pokémon + contorno vermelho
 
-| Ação | Nosso botão/toque | Equivalente no PKSM |
-|---|---|---|
-| Confirmar / selecionar | A; 2º toque na linha | A = Select / confirmar (`InjectSelectorScreen.cpp`, `controls.json`) |
-| Voltar / cancelar | B; botão [Voltar] | B = Back (`controls.json`) |
-| Sair / minimizar | START | START = Exit (`controls.json`) |
-| Navegar nas listas | D-pad; tocar na linha | D-pad na lista Hid (`IHid.tcc`) — no PKSM as linhas não são tocáveis |
-| Pular geração | L/R | L/R = página (`InjectSelectorScreen.cpp`) — função diferente aqui |
-| Espécies/formas | SELECT | Não existe no PKSM |
-| Busca por letra | Y; botão [Busca] (modal A–Z tocável) | X = busca por teclado swkbd (`SearchableOverlay.hpp`) |
-| Alternar lista (Ver todos) | X; botão [Ver todos] | X = Clonar / dump no PKSM — função diferente aqui |
-| Editar build | X nos detalhes; botão [Editar] | A = EDIT no menu do viewer (`EditSelectorScreen.cpp`) |
-| Clonar | A 2x; botão [Clonar] | X = Clonar no Storage (`StorageScreen.cpp`) |
-| Nível 100 / Shiny / $ MAX | A / X / SELECT no time | Não existem no PKSM |
-| Restaurar .bak | Y no time | Não existe no PKSM |
+A grade lista **todas as 1025 espécies (Gens 1–9)** e as 289 formas
+(X alterna). A base embutida `romfs/builds/builds.bin` (~1,07 MiB,
+CRC32 `c05cf56a`, lida sob demanda por `source/builds_db.c`) traz
+**46.728 variações**: para cada uma das **7.788 combinações
+espécie × jogo legítimas** nos 16 grupos Gen 1–7 (Red/Blue, Yellow,
+Gold/Silver, Crystal, Ruby/Sapphire, Emerald, FireRed/LeafGreen,
+Diamond/Pearl, Platinum, HeartGold/SoulSilver, Black/White,
+Black 2/White 2, X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon,
+Ultra Sun/Ultra Moon), 3 competitivas + 3 de história no nível 100,
+só com golpes do learnset daquele grupo, habilidade/nature/item
+legais na geração (Gen 1 sem nature/habilidade/item; Gen 2 sem
+nature/habilidade; habilidade oculta só da Gen 5 em diante; Mega
+Stone só em X/Y e ORAS). Ex.: o Umbreon de Black 2/White 2 tem
+Foul Play e Heal Bell; em X/Y e Sun/Moon a versão adaptada sai sem
+esses golpes. Deoxys fica com contorno vermelho em Emerald e
+FireRed/LeafGreen (a forma base não é a forma desses jogos).
+As formas continuam com o build único de `listas_full.c` (só
+Rotom-Wash é clonável). Se `builds.bin` faltar ou estiver
+corrompido, o app avisa e cai para os builds antigos
+competitivo+história — os gates de escrita não mudam.
 
-Diferenças decididas pelo usuário (X = Ver todos, SELECT = espécies/formas,
-L/R = geração, START = minimizar) e o que não foi replicado (overlay de
-ajuda por SELECT segurado, abas 3DS/VC, scanner QR, teclado swkbd, ZL/ZR):
-`docs/controles-pksm.md` §4–5.
+### A trava (o app não deixa injetar o que o jogo não aceita)
 
-## Todos os Pokémon + aura vermelha
-
-As listas antigas de **30 competitivos + 30 de história deixaram de
-existir como limite do editor** ("esquece esses 30"): o editor agora
-lista **todas as 1025 espécies (Gens 1–9)**, cada uma com dois builds
-clonáveis — um **competitivo** (variação 1 do pacote pksmfull) e um
-de **história/pós-game**. Por padrão a lista mostra **só as espécies
-do jogo carregado** (Opção B, decisão do usuário 2026-12-05); **X**
-mostra todas as 1025 (ver "Listas de builds" acima). Os builds curados do pksmfull que caem na
-variação 1 (7 competitivos e 30 de história) continuam marcados como
-**[curado]** nos detalhes; os demais builds foram gerados a partir
-dos dados oficiais e marcados como **[gerado]**.
-
-Contagens (conferidas contra os CSVs do pacote pksmfull):
-
-| Jogo carregado | Espécies clonáveis | Só de vitrine |
-|---|---|---|
-| Gen 1 (VC GB/GBC) | 151 | 874 |
-| Gen 2 (VC GBC) | 251 | 774 |
-| Gen 3 (GBA VC inject) | 386 | 639 |
-| Gen 4 (DS) | 493 | 532 |
-| Gen 5 (DS) | 649 | 376 |
-| Gen 6 (X/Y, ORAS) | 721 | 304 |
-| Gen 7 (SM/USUM) | 807 | 218 |
-
-- **Formas:** 289 entradas próprias (SELECT alterna espécies/formas).
-  Só **1 forma é clonável: Rotom-Wash** (forma 2, com build próprio —
-  existe a partir de Gen 4).
-  As outras 288 são só de vitrine — incluindo Landorus-Therian, cuja
-  entrada de espécie #645 **já é** a forma Therian (por isso não há
-  entrada de forma separada para ela).
-- **Sem save carregado**, a lista mostra as 1025 espécies (a aura de
-  vitrine é calculada na visão Gen 7, a mais permissiva) e avisa na
-  tela de baixo; o filtro "só os do jogo" só vale com save carregado.
-
-### O que é "só de vitrine" (showcase)
-
-Pokémon de **jogos posteriores ao save carregado** (ex.: espécies de
-Gen 8/9 num save de Sun/Moon) **não existem naquele jogo** e não
-podem ser clonados. Eles continuam **visíveis com todas as
-informações** (tipos, jogos, golpes, habilidade, item) — só não
-podem entrar no save. A regra vale também para formas, itens,
-natures e habilidades de jogos posteriores, e **incompatibilidade
-não confirmada = vitrine por padrão**.
-
-### A aura vermelha
-
-O Pokémon showcase-only tem uma **aura vermelha ao redor do quadro**
-(o cartão com o sprite e o nome): 3 contornos concêntricos vermelhos
-(externo translúcido, meio, interno vivo), nas telas de **lista** e
-de **detalhes/confirmação de clone**. É um marcador visual a mais,
-além do texto "[VITRINE]" na lista e "SO DE VITRINE — nao pode
-clonar neste jogo" nos detalhes. Os Pokémon clonáveis continuam com
-o visual normal, sem aura. No seletor de opções da tela de edição
-não há quadro de sprite — lá o equivalente é a linha em vermelho
-com "(vitrine)" (ver a seção de edição abaixo).
-
-### A trava de vitrine (o app não deixa clonar)
-
-A recusa acontece em **dois lugares**: a tela de detalhes recusa o
-A de um Pokémon showcase ("So de vitrine neste jogo. Nao pode
-clonar."), e a função de clone (`doClone()`) tem uma **trava no
-início, antes de qualquer backup ou escrita**: se o build for
-vitrine no jogo atual, ela retorna erro e **não escreve nada** no
-save. Nenhum caminho do app chega a escrever um Pokémon showcase.
+A recusa acontece em camadas, sempre **antes de qualquer backup ou
+escrita**: a página não edita/clona variação com contorno vermelho;
+`doClone()` confere legalidade na geração e legitimidade da espécie
+no grupo do save; o **gate do PKSM-Core** (dry-run) valida espécie,
+golpes, forma, habilidade, item e bola nas tabelas do próprio core;
+só então vem backup `.bak`, escrita com `finishEditing()` +
+`checksumsValid()`, verificação por releitura e restauração do
+`.bak` em qualquer falha. Save de formato desconhecido é recusado
+na abertura, sem escrever nada.
 
 ## Builds semi-prontos e tela de edição
 
-Todo Pokémon escolhido no editor **já vem com os 4 golpes +
-habilidade + nature + item**, semi-prontos para competitivo (base:
-os builds competitivos do pksmfull, variação 1 de cada espécie).
-Você pode usar o build como está ou **modificar tudo** na tela de
-edição (**X** na tela de detalhes — só para builds clonáveis e com
-save carregado).
+Toda variação já vem com **4 golpes + habilidade + nature + item**
+(semi-prontos). Na edição, cada campo abre um seletor com **só
+opções legais para o Pokémon e o jogo carregado**:
 
-Na tela de edição, cada campo abre um seletor com **só opções
-legais para o Pokémon e o jogo carregado**:
+- **Golpes:** só os que o Pokémon aprende de verdade (learnset por
+  espécie e geração, incluindo pré-evoluções e o Hydro Pump do
+  Rotom-Wash). Os 3 golpes dos outros slots não aparecem. Golpe de
+  jogo posterior tem contorno vermelho e não pode ser escolhido.
+- **Habilidade:** só as possíveis do Pokémon e legais na geração
+  (oculta não existe em Gen 3/4; em Gen 1/2 o campo nem aparece).
+- **Nature:** as 25 (só Gen 3+). **Item:** só os do jogo carregado
+  (em Gen 1 o campo nem aparece), mais "Nenhum".
 
-- **Golpes:** só os que o Pokémon **aprende de verdade naquele
-  jogo** (tabela de learnset por espécie e geração — 79.704 entradas,
-  construída a partir dos dados oficiais da veekun/PokeAPI, unindo o
-  learnset da espécie com o das suas pré-evoluções, porque um Pokémon
-  aprende golpes como pré-evolução e evolui mantendo-os). Os 3 golpes
-  dos outros slots não aparecem como opção. Golpes de jogos
-  posteriores aparecem em vermelho com "(vitrine)" e **não podem ser
-  escolhidos**.
-- **Habilidade:** só as habilidades possíveis do Pokémon (hab1, hab2
-  e oculta) **e legais na geração do save** (a oculta não existe em
-  Gen 3/4; em Gen 1/2 o campo nem aparece — não há habilidade nesses
-  jogos). Formas só têm a habilidade do próprio build.
-- **Nature:** as 25 existentes, todas selecionáveis (só em Gen 3+ —
-  em Gen 1/2 não há nature: em Gen 2 ela vem da EXP).
-- **Item:** só itens existentes no jogo carregado (62 itens editáveis,
-  filtrados por geração), mais "Nenhum". Em Gen 1 o campo nem aparece
-  (não há item segurado).
-
-As edições valem **só para a sessão** (o build original não é
-alterado nas tabelas): **B** volta aos detalhes mantendo as edições,
-**Y** restaura o build original. Ao trocar de espécie, as edições
-são descartadas.
-
-**Rotom-Wash — corrigido (2026-12-05):** o seletor de golpes usa o
-learnset da espécie base (Rotom), então o **Hydro Pump** (golpe
-exclusivo da forma Wash) não aparecia como opção na edição. Agora
-`buildPickOptions` (source/main.c) acrescenta o Hydro Pump (id 56,
-flags 120 = Gen 4–7, iguais às de `FORM_LEARN` em listas_full.c)
-quando a espécie é 479 e a forma é 2 — o `build_legal_em_gen` já
-aceitava o golpe, faltava só ele aparecer no seletor. O build
-curado do Rotom-Wash já vinha com os golpes corretos; agora dá
-para (re)escolher o Hydro Pump na edição também.
-
-**Nota — Gengar muda de habilidade conforme a geração:** em
-X/Y/ORAS o slot 0 é Levitate; em Sun/Moon/Ultra Sun/Moon o slot 0
-é Cursed Body (a Levitate foi removida no Gen 7). A habilidade do
-clone vem do slot, pela tabela Personal do save — e a tela de
-detalhes mostra a habilidade certa para o save carregado (sem save
-carregado, mostra a da lista, Levitate). A enciclopédia (tópico
-Ability) explica a diferença. Gengar é o único Pokémon das listas
-cuja habilidade mudou entre Gen 6 e Gen 7.
-
-**Como as listas são geradas:** os dados completos vivem em
-`source/listas_full.c` / `source/listas_full.h`, gerados por
-`tools/gerar_listas_full.py` a partir dos CSVs do pacote pksmfull
-(`lista_competitiva.csv` variação 1, `lista_historia.csv`,
-`data/especies.csv`, `data/formas.csv`) e dos dados de learnset da
-veekun/PokeAPI. O relatório da geração está em
-`tools/gerar_listas_full_report.json` (4.020 golpes foram trocados
-por equivalentes legais na geração — 2 correções foram em builds
-curados do Glaceon de história: Freeze-Dry e Focus Blast, que o
-Glaceon não aprende em Gen 6/7, viraram Blizzard e Hyper Beam). O
-arquivo antigo `source/listas.c` (30+30) **não é mais a fonte das
-listas** — ele continua no projeto sem uso (só porque
-`tools/check_sintaxe.sh` o compila); para mudar um build, edite o
-CSV de origem e rode o gerador de novo. **Não invente dados de
-builds competitivos que você não conhece** — só inclua sets que
-você conferiu (Smogon, Serebii ou o próprio jogo).
+As edições valem só para a sessão: **B** volta à página mantendo,
+**Y** restaura a variação original, trocar de variação/espécie
+descarta. Nota: o Gengar muda de habilidade conforme a geração
+(Levitate em Gen 6, Cursed Body em Gen 7) — a habilidade do clone
+vem do slot, pela tabela Personal do save.
 
 ## Sprites dos Pokémon
 
@@ -857,13 +764,15 @@ banner.png               (256x128: "Pokemon Save Editor" + "DarknessMetal7")
 docs/pin-core.md         (hash verificado do PKSM-Core + como fixar o submodulo)
 include/PKSMCORE_CONFIG.h (config do core: _PKSMCORE_LANG_FOLDER e _PKSMCORE_PERSONAL_FOLDER)
 romfs/personal/          (tabelas Personal do core, copiadas no build — ver README la dentro)
+romfs/builds/builds.bin  (base 3+3 por jogo, 46.728 variacoes, ~1,07 MiB, CRC32 c05cf56a)
 romfs/bgm.wav            (stoner rock nosso, WAV mono 22050 Hz — musica de fundo principal, loop, ~700 KB)
 romfs/audio.mp3          (MP3 do PKSM 6.x, Mewmore — musica de fundo de reserva, ~3 MB)
 banner.wav               (som do banner no menu HOME, WAV mono 22050 Hz ~2,8 s; bannertool no build do .cia)
 tools/populate-romfs.sh  (copia core/personals/* p/ romfs/personal/ localmente)
 tools/gerar_listas_full.py + tools/gerar_listas_full_report.json (gera source/listas_full.* a partir dos CSVs do pksmfull + veekun/PokeAPI)
-source/main.c            (interface em pt-BR: menu, saves, time, listas, ajuda; agora grafica com sprites)
-source/sprite.h/.c       (sprite do SD sob demanda: %04d.png, max 1 textura, placeholder)
+source/main.c            (interface pt-BR Opcao A: grade 6x5, pagina com 6 cards, contexto, edicao legal)
+source/builds_db.h/.c    (leitor sob demanda da base 3+3: magic/CRC, legitimidade, variacoes)
+source/sprite.h/.c       (sprites embutidos romfs:/sprites/%04d.png, cor corrigida bswap32, cache da grade)
 source/lodepng.h/.c      (LodePNG oficial, zlib — decodifica os PNGs do SD)
 source/database.h/.c     (tabelas: 721 especies, 621 golpes, natures, itens, habilidades)
 source/pksmcore_wrap.h/.cpp (shim C++ sobre o PKSM-Core)
@@ -873,7 +782,8 @@ source/listas.h/.c       (listas antigas 30+30 — LEGADO, sem uso; as listas at
 source/audio.h/.c + source/minimp3.h (musica de fundo: NDSP + decodificador minimp3)
 source/enciclopedia.h    (textos de ajuda em pt-BR + tabela TM01-TM100, inclui o tópico Gerações Gen 1-7)
 tools/download_sprites.py (baixa os sprites p/ sdmc:/3ds/PokemonSaveEditor/sprites/; --dex all = 1025)
-tools/check_sintaxe.sh   (gcc -fsyntax-only com stubs + check_sprites.py)
+tools/check_sintaxe.sh   (gcc -fsyntax-only com stubs + teste da base 3+3 + check_sprites.py)
+tools/test_builds_db.c   (teste no PC do leitor da base: CRC, contagens, Umbreon, 46.728 leituras)
 tools/check_sprites.py   (confere sprite <-> especie e a logica de backup/clone)
 tools/stubs/             (headers 3ds.h/citro2d.h/ndsp/ndsp.h/ndsp/channel.h falsos, so p/ checagem no PC)
 .github/workflows/build.yml
