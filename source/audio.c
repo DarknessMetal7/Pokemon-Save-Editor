@@ -446,6 +446,16 @@ static void audio_thread(void* arg)
 /* ------------------------------------------------------------------ */
 /* API publica.                                                        */
 /* ------------------------------------------------------------------ */
+static int dsp_disponivel(void) {
+    /* Sem dspfirm.cdc no SD o NDSP pode crashar em titulo instalado
+     * (o HBL fornece DSP, por isso no .3dsx funcionava). Sem o
+     * arquivo: silencio, app segue normal. */
+    FILE *f = fopen("sdmc:/3ds/dspfirm.cdc", "rb");
+    if (!f) return 0;
+    fclose(f);
+    return 1;
+}
+
 void audio_init(void)
 {
     int i;
@@ -455,7 +465,7 @@ void audio_init(void)
     g_muted = audio_ler_config();
     audio_montar_playlist();
     if (g_nfaixas <= 0) return; /* sem musica: silencioso */
-    if (ndspInit() != 0) return; /* DSP indisponivel: sem musica */
+    if (!dsp_disponivel() || ndspInit() != 0) return; /* DSP indisponivel: sem musica */
     ndspSetOutputMode(NDSP_OUTPUT_STEREO);
     ndspChnReset(AUDIO_CHN);
     ndspChnSetInterp(AUDIO_CHN, NDSP_INTERP_LINEAR);
