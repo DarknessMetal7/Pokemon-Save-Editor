@@ -588,31 +588,45 @@ padrão do Pokémon Comparator (`source/sprite.c` + `lodepng.c`).
     editor lista as 1025 espécies — ver "Todos os Pokémon + aura
     vermelha".)
 
-## Música de fundo (a do PKSM 6.x)
+## Música de fundo e som do banner
 
-O app toca a **música de fundo do PKSM 6.0.0–6.2.1** — um remix
-eletrônico de Pokémon do artista **Mewmore** — igual ao PKSM
-original. Ela começa sozinha depois que o app abre (tela de
-título, menus e dentro do app) e toca **em loop**.
+A faixa embutida principal é o **stoner rock nosso** (2026-12-12):
+WAV PCM16 mono 22050 Hz em `romfs/bgm.wav` (~16 s, ~700 KB), em
+**loop sem corte** — a leitura volta ao início dentro do mesmo
+buffer do NDSP, e cada amostra é convertida para os 44100 Hz do
+canal por interpolação linear. Ela começa sozinha depois que o app
+abre (tela de título, menus e dentro do app).
+
+O remix eletrônico de Pokémon do artista **Mewmore** — a música de
+fundo do PKSM 6.0.0–6.2.1, `romfs/audio.mp3` — **continua embutido
+como reserva**: só toca se o `bgm.wav` faltar ou estiver inválido.
+
+O **som do banner** (menu HOME do 3DS) é o `banner.wav` na raiz do
+repositório (WAV mono 22050 Hz, ~2,8 s), embutido no `.cia` pelo
+`bannertool makebanner` no workflow; sem o arquivo, o build cai
+para 1 s de silêncio. Ele só toca com o `.cia` instalado, não pelo
+`.3dsx`.
 
 - **Mutar/desmutar:** opção **"Música: ligada/desligada"** no menu
   principal (item 5, **A** alterna). A escolha fica salva em
   `sdmc:/3ds/PokemonSaveEditor/config.txt` (`musica=1/0`) e vale na
   próxima abertura. Mutar não para a música no meio: o som some e,
   ao desmutar, ela continua de onde parou.
-- **Arquivo embutido:** o MP3 original do PKSM (`romfs/audio.mp3`,
-  mono, 44.1 kHz, 96 kbps, 4min17s, ~3 MB) vai embutido no
-  `.cia`/`.3dsx` (pasta `romfs/`), então a música toca mesmo sem
-  nada no SD.
+- **Arquivos embutidos:** o `romfs/bgm.wav` (principal) e o MP3
+  original do PKSM (`romfs/audio.mp3`, mono, 44.1 kHz, 96 kbps,
+  4min17s, ~3 MB, reserva) vão embutidos no `.cia`/`.3dsx` (pasta
+  `romfs/`), então a música toca mesmo sem nada no SD.
 - **Suas músicas:** MP3s seus em `sdmc:/3ds/PokemonSaveEditor/songs/`
   têm **prioridade** sobre a embutida: se a pasta tiver MP3s, o app
   toca eles em ordem alfabética, em loop. **Só MP3s de 44.1 kHz
   tocam** (outros são pulados em silêncio); estéreo é convertido
   para mono.
-- **Como funciona por dentro:** o MP3 é decodificado em tempo real
-  com o **minimp3** (single-header, domínio público, em
-  `source/minimp3.h`) e tocado pelo **NDSP** (canal 0, PCM16 mono,
-  44.1 kHz) numa thread própria, com 4 buffers de ~186 ms cada. O
+- **Como funciona por dentro:** o WAV é lido em streaming (com
+  volta ao início no fim, sem corte) e o MP3 é decodificado em
+  tempo real com o **minimp3** (single-header, domínio público, em
+  `source/minimp3.h`); os dois tocam pelo **NDSP** (canal 0, PCM16
+  mono, 44.1 kHz) numa thread própria, com 4 buffers de ~186 ms
+  cada. O
   mapeamento DSP necessário ao `.cia` está declarado no RSF
   (`PokemonReal.rsf`, entradas `dsp::DSP` e `MemoryMapping`
   `1ff50000-1ff57fff` / `1ff70000-1ff77fff`).
@@ -620,11 +634,11 @@ título, menus e dentro do app) e toca **em loop**.
   trava a UI, não atrasa a abertura do save e não interfere na
   escrita do save. Se o áudio falhar ao iniciar, **o app continua
   normal sem música** (sem erro fatal).
-- **Tamanho adicionado:** ~3 MB do MP3 + ~20 KB de código
+- **Tamanho adicionado:** ~700 KB do WAV + ~3 MB do MP3 de reserva + ~20 KB de código
   (minimp3 + `source/audio.c`); ~70 KB de RAM em uso. O limite de
   64 MB do SystemMode não é afetado.
 
-**Crédito:** "Mewmore for the default background music" — como o
+**Crédito da faixa de reserva:** "Mewmore for the default background music" — como o
 PKSM fazia. O crédito também está na enciclopédia do app (tópico
 "Sobre / Créditos").
 
@@ -843,7 +857,9 @@ banner.png               (256x128: "Pokemon Save Editor" + "DarknessMetal7")
 docs/pin-core.md         (hash verificado do PKSM-Core + como fixar o submodulo)
 include/PKSMCORE_CONFIG.h (config do core: _PKSMCORE_LANG_FOLDER e _PKSMCORE_PERSONAL_FOLDER)
 romfs/personal/          (tabelas Personal do core, copiadas no build — ver README la dentro)
-romfs/audio.mp3          (MP3 do PKSM 6.x, Mewmore — musica de fundo embutida, ~3 MB)
+romfs/bgm.wav            (stoner rock nosso, WAV mono 22050 Hz — musica de fundo principal, loop, ~700 KB)
+romfs/audio.mp3          (MP3 do PKSM 6.x, Mewmore — musica de fundo de reserva, ~3 MB)
+banner.wav               (som do banner no menu HOME, WAV mono 22050 Hz ~2,8 s; bannertool no build do .cia)
 tools/populate-romfs.sh  (copia core/personals/* p/ romfs/personal/ localmente)
 tools/gerar_listas_full.py + tools/gerar_listas_full_report.json (gera source/listas_full.* a partir dos CSVs do pksmfull + veekun/PokeAPI)
 source/main.c            (interface em pt-BR: menu, saves, time, listas, ajuda; agora grafica com sprites)
