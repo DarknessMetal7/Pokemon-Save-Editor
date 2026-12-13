@@ -25,7 +25,7 @@
 #define AUDIO_NBUF 4            /* 1 tocando + 4 na fila = limite do NDSP */
 #define AUDIO_BUF_SAMPLES 8192  /* ~186 ms a 44.1 kHz por buffer */
 #define AUDIO_INBUF 32768       /* buffer de leitura do MP3 */
-#define AUDIO_THREAD_PRIO 0x2F  /* acima da UI (0x30), como o 3dsFM */
+#define AUDIO_THREAD_PRIO 0x18  /* maior prioridade de usuario; a UI e prioridade 16 (RSF) e cede CPU com svcSleepThread no laco */
 #define AUDIO_THREAD_STACK 32768 /* minimp3: pcm[2304] na pilha da thread; 8192 estourava */
 #define AUDIO_MAX_FAIXAS 64
 #define AUDIO_TAXA 44100.0f     /* taxa fixa: so MP3 44.1 kHz toca */

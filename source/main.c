@@ -3219,6 +3219,7 @@ int main(int argc, char** argv) {
 
         if (acted || needRedraw) { drawUI(); needRedraw = 0; }
         gspWaitForVBlank();
+        svcSleepThread(2 * 1000 * 1000LL); /* cede CPU p/ NDSP/BGM: sem desenhar, o vblank retorna na hora e o laco (prioridade 16) sufocava a musica */
     }
 
     freeCurSave();
