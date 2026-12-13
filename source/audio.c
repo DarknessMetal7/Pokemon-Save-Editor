@@ -26,7 +26,7 @@
 #define AUDIO_BUF_SAMPLES 8192  /* ~186 ms a 44.1 kHz por buffer */
 #define AUDIO_INBUF 32768       /* buffer de leitura do MP3 */
 #define AUDIO_THREAD_PRIO 0x2F  /* acima da UI (0x30), como o 3dsFM */
-#define AUDIO_THREAD_STACK 8192
+#define AUDIO_THREAD_STACK 32768 /* minimp3: pcm[2304] na pilha da thread; 8192 estourava */
 #define AUDIO_MAX_FAIXAS 64
 #define AUDIO_TAXA 44100.0f     /* taxa fixa: so MP3 44.1 kHz toca */
 #define AUDIO_DIR_SONGS "sdmc:/3ds/PokemonSaveEditor/songs"
@@ -413,6 +413,7 @@ static void audio_thread(void* arg)
             }
             g_wave[i].nsamples = (u32)n;
             g_wave[i].status = NDSP_WBUF_FREE;
+            DSP_FlushDataCache(g_bufmem[i], AUDIO_BUF_SAMPLES * sizeof(s16));
             ndspChnWaveBufAdd(AUDIO_CHN, &g_wave[i]);
         }
         while (!g_stop) {
@@ -432,6 +433,7 @@ static void audio_thread(void* arg)
                 if (n < 0) goto proxima_faixa; /* taxa invalida */
                 if (n == 0 && !g_muted) goto proxima_faixa; /* fim */
                 g_wave[i].nsamples = (u32)n;
+                DSP_FlushDataCache(g_bufmem[i], AUDIO_BUF_SAMPLES * sizeof(s16));
                 ndspChnWaveBufAdd(AUDIO_CHN, &g_wave[i]);
             }
             svcSleepThread(10 * 1000 * 1000LL); /* 10 ms */
