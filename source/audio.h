@@ -12,13 +12,14 @@
  * MP3s em sdmc:/3ds/PokemonSaveEditor/songs/ — eles tem prioridade
  * sobre os embutidos e tocam em ordem alfabetica, em loop.
  *
- * Audio via NDSP (libctru) a 44100 Hz: o WAV de 22050 Hz e
- * convertido x2 por interpolacao linear e o MP3 e decodificado em
- * tempo de execucao com minimp3 (single-header, dominio publico —
- * ver source/minimp3.h), numa thread propria (prioridade 0x2F,
- * acima da UI), com 4 buffers de 8192 amostras (o limite seguro do
- * NDSP: um tocando + 4 na fila). A thread nunca trava a UI nem a
- * escrita do save: ela so le a faixa e alimenta o DSP. Se o audio
+ * Audio via NDSP (libctru): a BGM embutida (WAV 22050 Hz) toca
+ * num UNICO wavebuf com looping=true a 22050 Hz, PCM inteiro na
+ * memoria linear, sem thread e sem streaming (correcao
+ * 2026-12-12, mesma da Pokedex: o streaming travava no 3DS
+ * real). So os MP3s do usuario em songs/ usam streaming:
+ * decodificados a 44100 Hz com minimp3 (single-header, dominio
+ * publico — ver source/minimp3.h) numa thread propria, com 4
+ * buffers de 8192 amostras. Se o audio
  * falhar (sem faixa, NDSP indisponivel, arquivo corrompido), o app
  * continua normal, sem musica e sem erro.
  * Credito obrigatorio da faixa de reserva: "Mewmore for the

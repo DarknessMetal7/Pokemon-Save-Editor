@@ -54,6 +54,17 @@ static Thread g_thread = 0;
 
 static char g_faixas[AUDIO_MAX_FAIXAS][256];
 static int g_nfaixas = 0;
+static int g_tem_mp3_usuario = 0; /* songs/ no SD: caminho streaming */
+
+/* BGM embutida em loop unico (correcao 2026-12-12, mesma da
+ * Pokedex): PCM inteiro na memoria linear, UM wavebuf com
+ * looping=true, sem thread e sem refill — quem repete e o
+ * hardware do DSP. O streaming com thread travava no 3DS real
+ * (musica so avancava ao apertar botao). So os MP3s do SD
+ * (songs/) mantem o caminho streaming, quando existirem. */
+static int g_loop_modo = 0;
+static void* g_loop_pcm = NULL;
+static ndspWaveBuf g_loop_wave;
 static int g_faixa_atual = 0;
 
 static ndspWaveBuf g_wave[AUDIO_NBUF];
@@ -119,6 +130,7 @@ static void audio_montar_playlist(void)
 {
     DIR* d = opendir(AUDIO_DIR_SONGS);
     g_nfaixas = 0;
+    g_tem_mp3_usuario = 0;
     if (d) {
         struct dirent* e;
         while ((e = readdir(d)) != NULL &&
@@ -134,6 +146,7 @@ static void audio_montar_playlist(void)
         }
         closedir(d);
         qsort(g_faixas, (size_t)g_nfaixas, sizeof(g_faixas[0]), cmp_str);
+        g_tem_mp3_usuario = g_nfaixas > 0;
     }
     if (g_nfaixas == 0) {
         /* Embutidos no romfs, nesta ordem: o WAV nosso primeiro
@@ -446,6 +459,111 @@ static void audio_thread(void* arg)
 }
 
 /* ------------------------------------------------------------------ */
+/* BGM embutida: loop unico no DSP (sem thread/streaming).            */
+/* ------------------------------------------------------------------ */
+#define AUDIO_LOOP_MAX_BYTES (2 * 1024 * 1024)
+
+/* Le o WAV inteiro e devolve o PCM (malloc; chamador copia p/
+ * memoria linear). So o formato exato da BGM: PCM mono 22050
+ * Hz 16 bits. Qualquer desvio = NULL (cai p/ reserva). */
+static unsigned char* audio_loop_ler_pcm(u32* out_bytes)
+{
+    FILE* f = fopen(AUDIO_EMBUTIDO_WAV, "rb");
+    long tamanho;
+    unsigned char* dados;
+    u32 pos, pcm_inicio = 0, pcm_bytes = 0;
+    int fmt_ok = 0;
+    if (!f) return NULL;
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return NULL; }
+    tamanho = ftell(f);
+    if (tamanho < 44 || tamanho > AUDIO_LOOP_MAX_BYTES) {
+        fclose(f);
+        return NULL;
+    }
+    if (fseek(f, 0, SEEK_SET) != 0) { fclose(f); return NULL; }
+    dados = (unsigned char*)malloc((size_t)tamanho);
+    if (!dados) { fclose(f); return NULL; }
+    if (fread(dados, 1, (size_t)tamanho, f) != (size_t)tamanho) {
+        free(dados);
+        fclose(f);
+        return NULL;
+    }
+    fclose(f);
+    if (memcmp(dados, "RIFF", 4) != 0 ||
+        memcmp(dados + 8, "WAVE", 4) != 0) {
+        free(dados);
+        return NULL;
+    }
+    pos = 12;
+    while (pos + 8 <= (u32)tamanho) {
+        u32 chunk = audio_le32(dados + pos + 4);
+        if (pos + 8 + chunk > (u32)tamanho) break;
+        if (memcmp(dados + pos, "fmt ", 4) == 0 && chunk >= 16) {
+            const unsigned char* fmt = dados + pos + 8;
+            fmt_ok = audio_le16(fmt) == 1 &&
+                     audio_le16(fmt + 2) == 1 &&
+                     audio_le32(fmt + 4) == AUDIO_WAV_TAXA &&
+                     audio_le16(fmt + 14) == 16;
+        } else if (memcmp(dados + pos, "data", 4) == 0) {
+            pcm_inicio = pos + 8;
+            pcm_bytes = chunk;
+        }
+        pos += 8 + chunk + (chunk & 1);
+    }
+    if (!fmt_ok || pcm_bytes == 0 || (pcm_bytes & 1) != 0) {
+        free(dados);
+        return NULL;
+    }
+    memmove(dados, dados + pcm_inicio, pcm_bytes);
+    *out_bytes = pcm_bytes;
+    return dados;
+}
+
+static void audio_loop_aplicar_mix(void)
+{
+    float v = g_muted ? 0.0f : 1.0f;
+    float mix[12] = {v, v, 0.0f, 0.0f, 0.0f, 0.0f,
+                     0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    ndspChnSetMix(AUDIO_CHN, mix);
+}
+
+/* Tenta iniciar a BGM embutida em loop unico. Retorna 1 se
+ * conseguiu (sem thread); 0 = chamador usa o streaming. */
+static int audio_loop_iniciar(void)
+{
+    unsigned char* pcm;
+    u32 bytes = 0;
+    pcm = audio_loop_ler_pcm(&bytes);
+    if (!pcm) return 0;
+    g_loop_pcm = linearAlloc(bytes);
+    if (!g_loop_pcm) { free(pcm); return 0; }
+    memcpy(g_loop_pcm, pcm, bytes);
+    free(pcm);
+    if (ndspInit() != 0) {
+        linearFree(g_loop_pcm);
+        g_loop_pcm = NULL;
+        return 0;
+    }
+    DSP_FlushDataCache(g_loop_pcm, bytes);
+    ndspSetOutputMode(NDSP_OUTPUT_STEREO);
+    ndspChnReset(AUDIO_CHN);
+    ndspChnSetInterp(AUDIO_CHN, NDSP_INTERP_LINEAR);
+    ndspChnSetRate(AUDIO_CHN, (float)AUDIO_WAV_TAXA);
+    ndspChnSetFormat(AUDIO_CHN, NDSP_FORMAT_MONO_PCM16);
+    audio_loop_aplicar_mix();
+    memset(&g_loop_wave, 0, sizeof(g_loop_wave));
+    g_loop_wave.data_vaddr = g_loop_pcm;
+    g_loop_wave.nsamples = bytes / sizeof(s16);
+    g_loop_wave.looping = true;
+    g_loop_wave.status = NDSP_WBUF_FREE;
+    ndspChnWaveBufAdd(AUDIO_CHN, &g_loop_wave);
+    g_loop_modo = 1;
+    g_tocando = 1;
+    g_started = 1;
+    return 1;
+}
+
+/* ------------------------------------------------------------------ */
 /* API publica.                                                        */
 /* ------------------------------------------------------------------ */
 static int dsp_disponivel(void) {
@@ -467,7 +585,12 @@ void audio_init(void)
     g_muted = audio_ler_config();
     audio_montar_playlist();
     if (g_nfaixas <= 0) return; /* sem musica: silencioso */
-    if (!dsp_disponivel() || ndspInit() != 0) return; /* DSP indisponivel: sem musica */
+    if (!dsp_disponivel()) return; /* sem dspfirm: silencioso */
+    /* Sem MP3 do usuario: BGM embutida em loop unico, sem
+     * thread. Se o WAV faltar/invalido, cai p/ streaming
+     * (MP3 de reserva). Com MP3s em songs/, streaming direto. */
+    if (!g_tem_mp3_usuario && audio_loop_iniciar()) return;
+    if (ndspInit() != 0) return; /* DSP indisponivel: sem musica */
     ndspSetOutputMode(NDSP_OUTPUT_STEREO);
     ndspChnReset(AUDIO_CHN);
     ndspChnSetInterp(AUDIO_CHN, NDSP_INTERP_LINEAR);
@@ -503,6 +626,14 @@ void audio_exit(void)
     int i;
     if (!g_started) return;
     g_started = 0;
+    if (g_loop_modo) {
+        g_loop_modo = 0;
+        g_tocando = 0;
+        ndspChnWaveBufClear(AUDIO_CHN);
+        ndspExit();
+        if (g_loop_pcm) { linearFree(g_loop_pcm); g_loop_pcm = NULL; }
+        return;
+    }
     g_stop = true;
     if (g_thread) {
         /* A thread dorme 10 ms por vez; 5 s e folga. Se ela nao
@@ -522,6 +653,7 @@ void audio_exit(void)
 int audio_toggle_mute(void)
 {
     g_muted = !g_muted;
+    if (g_loop_modo) audio_loop_aplicar_mix();
     audio_salvar_config();
     return g_muted ? 1 : 0;
 }
