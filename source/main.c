@@ -124,9 +124,10 @@ static int listFormas = 0; /* 0 = especies, 1 = formas */
 static int listIdx[1025]; /* posicao -> indice em ESPECIES_FULL/FORMAS_FULL */
 static int listIdxCount = 0;
 static char listSearch = 0; /* 0 = sem filtro, senao a letra 'A'..'Z' */
-static int listSoDoJogo = 0; /* 0 = ver todos (padrao da Opcao A: quem
- * nao injeta no jogo do contexto so ganha contorno vermelho);
- * 1 = so os injetaveis no contexto (menu START da grade). */
+static int listSoDoJogo = 1; /* 1 = so os injetaveis no jogo do
+ * contexto (padrao ao escolher/trocar o jogo ou carregar save:
+ * a grade abre so com os daquele jogo); 0 = ver todos, quem nao
+ * injeta so ganha contorno vermelho (menu START da grade). */
 static int ctxJogoBrowse = 11; /* grupo navegado sem save (11 = B2W2) */
 static int contextoSel = 0;
 static int contextoRetorno = SCR_LIST;
@@ -2965,7 +2966,11 @@ int main(int argc, char** argv) {
                 if (saveCount == 0) { setMsg("Sem save pra abrir.", COL_RED); }
                 else {
                     int r = loadSave(saveSel);
-                    if (r == 0) { screen = SCR_PARTY; partySel = 0; setMsg("Save carregado.", COL_GREEN); }
+                    if (r == 0) {
+                        listSoDoJogo = 1; /* grade so com os do jogo do save */
+                        rebuildListIndex();
+                        screen = SCR_PARTY; partySel = 0; setMsg("Save carregado.", COL_GREEN);
+                    }
                     else if (r == -2) setMsg("Tamanho de save desconhecido.", COL_RED);
                     else if (r == -5) setMsg("Save nao reconhecido. Nao editei nada.", COL_RED);
                     else if (r == -6) setMsg("Geracao nao suportada (Gen 8/9?). Nao editei nada.", COL_RED);
@@ -3024,6 +3029,7 @@ int main(int argc, char** argv) {
                         setMsg("Com save, o jogo e o do save.", COL_YELLOW);
                     } else {
                         ctxJogoBrowse = jogoSel;
+                        listSoDoJogo = 1; /* grade abre so com os deste jogo */
                         contextoJogos = 0;
                         listSel = 0;
                         rebuildListIndex();
