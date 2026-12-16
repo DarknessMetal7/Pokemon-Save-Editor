@@ -90,6 +90,7 @@ static uint32_t crc32_bloco(uint32_t crc, const uint8_t* dados, size_t n) {
 }
 
 static int ler_em(uint32_t off, uint8_t* dst, size_t n) {
+    if (db_file == NULL) return 0;
     if (fseek(db_file, (long)off, SEEK_SET) != 0) return 0;
     return fread(dst, 1, n, db_file) == n;
 }
@@ -204,6 +205,12 @@ int builds_db_abrir(void) {
     if (db_ok) return 1;
     if (db_tentou) return 0;
     return builds_db_abrir_caminho(NULL);
+}
+
+void builds_db_fechar(void) {
+    if (db_file) { fclose(db_file); db_file = NULL; }
+    db_ok = 0;
+    db_crc = 0;
 }
 
 int builds_db_ok(void) { return db_ok; }

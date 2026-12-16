@@ -97,7 +97,8 @@ enum {
     SCR_CLONE_DEST, SCR_CLONE_SLOT, SCR_AJUDA, SCR_AJUDA_TEXTO, SCR_TM,
     SCR_EDIT, SCR_PICK, SCR_CONTEXTO
 };
-enum { CONF_NONE = 0, CONF_MONEY, CONF_LEVEL, CONF_SHINY, CONF_CLONE };
+enum { CONF_NONE = 0, CONF_MONEY, CONF_LEVEL, CONF_SHINY, CONF_CLONE,
+       CONF_SAIR };
 
 /* Fronteiras de dex das geracoes (pulo de L/R na lista). */
 static const int GEN_STARTS[9] = {1, 152, 252, 387, 494, 650, 722, 810, 906};
@@ -2334,7 +2335,14 @@ static void drawBottom(void) {
         break;
         }
     }
-    if (needConfirm) { drawTextLine(8.0f, y, "Aperte A DE NOVO pra confirmar!", COL_YELLOW); y += (float)BOT_STEP; }
+    if (needConfirm) {
+        drawTextLine(8.0f, y,
+                     confirmKind == CONF_SAIR
+                         ? "Aperte START DE NOVO pra sair!"
+                         : "Aperte A DE NOVO pra confirmar!",
+                     COL_YELLOW);
+        y += (float)BOT_STEP;
+    }
     escrever_quebrado(msg, 8.0f, y, 48, msgColor, (float)BOT_STEP);
 }
 
@@ -2713,7 +2721,10 @@ int main(int argc, char** argv) {
         int inLetter = letterMode && (screen == SCR_LIST || screen == SCR_PICK);
 
         /* START: na grade/pagina abre o menu do contexto (igual a
-         * Pokedex); no contexto volta; nas outras telas sai. */
+         * Pokedex); no contexto volta; nas outras telas pede
+         * confirmacao e so sai no segundo START (padrao B/B dos
+         * irmaos — sair de uma vez crashava no Homebrew Launcher
+         * em 2026-12-15 e ainda era facil apertar sem querer). */
         if ((kDown & KEY_START) != 0) {
             if (screen == SCR_LIST || screen == SCR_BUILD) {
                 contextoRetorno = screen;
@@ -2727,7 +2738,14 @@ int main(int argc, char** argv) {
                 contextoJogos = 0;
                 cancelConfirm(); acted = 1;
                 kDown &= ~(u32)KEY_START;
-            } else break;
+            } else if (needConfirm && confirmKind == CONF_SAIR) {
+                break;
+            } else {
+                needConfirm = 1; confirmKind = CONF_SAIR;
+                setMsg("START de novo pra sair do Editor.", COL_YELLOW);
+                acted = 1;
+                kDown &= ~(u32)KEY_START;
+            }
         }
 
         if (inLetter) {
@@ -3234,14 +3252,19 @@ int main(int argc, char** argv) {
         int i;
         for (i = 0; i < GRID_PER_PAGE; i++) sprite_liberar(&gradeSprites[i]);
     }
-    /* Desliga o NDSP ANTES de sair: com um canal ativo e a thread
-     * alimentando, o aperto de HOME/START pode travar na espera do
-     * DSP (licao do 3dsFM — ver README, secao de musica). */
+    /* Ordem de saida igual a Pokedex/Comparator (testada no 3DS
+     * real): desliga o NDSP, fecha o builds.bin e desmonta o
+     * romfs ANTES de finalizar citro2d/citro3d/gfx. Antes o
+     * Editor chamava romfsExit() depois do C3D_Fini() e com o
+     * builds.bin ainda aberto — crash ao apertar START (sair)
+     * pelo Homebrew Launcher (2026-12-15). O Cloner ja fechava
+     * a base (builds_db_fechar) antes de sair. */
     audio_exit();
+    builds_db_fechar();
+    romfsExit();
     if (textBuf != NULL) C2D_TextBufDelete(textBuf);
     C2D_Fini();
     C3D_Fini();
-    romfsExit();
     gfxExit();
     return 0;
 }

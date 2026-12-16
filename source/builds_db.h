@@ -46,6 +46,11 @@ int builds_db_abrir(void);
 int builds_db_abrir_caminho(const char* path);
 int builds_db_ok(void);
 uint32_t builds_db_crc32(void); /* 0 se a base nao abriu */
+/* Fecha o builds.bin (handle do romfs). OBRIGATORIO antes do
+ * romfsExit() na saida: desmontar o romfs com o arquivo aberto
+ * crashava ao sair pelo START no Homebrew Launcher (2026-12-15;
+ * o Cloner ja fechava, o Editor nao). Idempotente. */
+void builds_db_fechar(void);
 
 /* Grupo de jogo 0-15 (ordem da base): nome, geracao e teto. */
 const char* builds_db_jogo_nome(int jogo);
