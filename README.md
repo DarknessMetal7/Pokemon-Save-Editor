@@ -369,7 +369,19 @@ SD nem configurar nada**: instale o app e os sprites já aparecem.
 O pacote tem **1.025 PNGs 96x96** (de `0001.png` = Bulbasaur a
 `1025.png` = Pecharunt), **1.085.946 bytes (~1,1 MB)** no total,
 incluindo as espécies de **Gen 8 e Gen 9 (#808–#1025)** que o PKSM
-não tem. O app carrega só o sprite do Pokémon exibido, na hora
+não tem. Junto vão os **sprites das formas** em
+`romfs:/sprites/formas/%03d.png`: **289 PNGs 96x96 (377.807 bytes)**,
+os mesmos da Pokédex — de 297 formas, faltam só as 8 montarias/modos
+de Koraidon/Miraidon (índices 284–291), sem sprite na fonte. Na grade
+de formas, a célula e o sprite grande mostram **o sprite da forma**
+(Mega, Alola, Galar, Hisui, Gigantamax, Rotom-Wash etc.); forma sem
+sprite próprio mostra o da espécie base, com o aviso
+"(sprite da espécie base)" na tela. As 289 entradas de formas do
+Editor não estão na mesma ordem nem com os mesmos nomes das 297 da
+Pokédex, então o mapa entre elas fica em `source/formas_sprites.h`
+(gerado por `tools/gerar_mapa_formas_sprites.py`): **250 formas com
+sprite próprio e 39 com o da base** — dessas, 24 são evoluções novas
+de Hisui e Paradoxos, cuja espécie base já é o sprite certo. O app carrega só o sprite do Pokémon exibido, na hora
 (**no máximo 1 textura viva por vez** — o cache guarda só o
 sprite atual), para continuar leve e funcionar no Old 3DS — o
 pacote inteiro nunca é carregado na VRAM.
@@ -387,9 +399,10 @@ Quer usar um sprite personalizado? Coloque o PNG em:
 sdmc:/3ds/PokemonSaveEditor/sprites/%04d.png
 ```
 
-Ex.: `0197.png` = Umbreon, `0025.png` = Pikachu. Formas usam o
-sprite da espécie base (ex.: Rotom-Wash mostra o Rotom). O app
-procura **primeiro no SD** e, se não achar o arquivo lá, usa o
+Ex.: `0197.png` = Umbreon, `0025.png` = Pikachu. Forma também aceita
+sobrescrita, em `sdmc:/3ds/PokemonSaveEditor/sprites/formas/%03d.png`
+(índice global da forma na Pokédex; ex.: `131.png` = Rotom-Wash).
+O app procura **primeiro no SD** e, se não achar o arquivo lá, usa o
 sprite embutido — o SD é só sobrescrita, nunca obrigação.
 
 **Sem o sprite em nenhum dos dois lugares, o app funciona
@@ -772,7 +785,8 @@ tools/populate-romfs.sh  (copia core/personals/* p/ romfs/personal/ localmente)
 tools/gerar_listas_full.py + tools/gerar_listas_full_report.json (gera source/listas_full.* a partir dos CSVs do pksmfull + veekun/PokeAPI)
 source/main.c            (interface pt-BR Opcao A: grade 6x5, pagina com 6 cards, contexto, edicao legal)
 source/builds_db.h/.c    (leitor sob demanda da base 3+3: magic/CRC, legitimidade, variacoes)
-source/sprite.h/.c       (sprites embutidos romfs:/sprites/%04d.png, cor corrigida bswap32, cache da grade)
+source/sprite.h/.c       (sprites embutidos romfs:/sprites/%04d.png + formas/%03d.png, cor corrigida bswap32, cache da grade)
+source/formas_sprites.h  (mapa forma do Editor -> sprite da forma; gerado, ver tools/gerar_mapa_formas_sprites.py)
 source/lodepng.h/.c      (LodePNG oficial, zlib — decodifica os PNGs do SD)
 source/database.h/.c     (tabelas: 721 especies, 621 golpes, natures, itens, habilidades)
 source/pksmcore_wrap.h/.cpp (shim C++ sobre o PKSM-Core)
@@ -785,6 +799,8 @@ tools/download_sprites.py (baixa os sprites p/ sdmc:/3ds/PokemonSaveEditor/sprit
 tools/check_sintaxe.sh   (gcc -fsyntax-only com stubs + teste da base 3+3 + check_sprites.py)
 tools/test_builds_db.c   (teste no PC do leitor da base: CRC, contagens, Umbreon, 46.728 leituras)
 tools/check_sprites.py   (confere sprite <-> especie e a logica de backup/clone)
+tools/check_formas_sprites.py (confere mapa/arquivos/zip dos sprites de formas)
+tools/gerar_mapa_formas_sprites.py (gera source/formas_sprites.h a partir das listas do Editor e da Pokedex)
 tools/stubs/             (headers 3ds.h/citro2d.h/ndsp/ndsp.h/ndsp/channel.h falsos, so p/ checagem no PC)
 .github/workflows/build.yml
 ```
