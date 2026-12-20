@@ -35,9 +35,24 @@ typedef struct {
  * Retorna 1 e preenche sp (sp->ok = 1) se carregou; retorna 0 se o
  * arquivo nao existe em nenhum dos dois lugares, nao e PNG valido
  * ou e grande demais — nesse caso o app desenha um placeholder
- * e continua normalmente. Formas usam o sprite da especie base
- * (ex.: Rotom-Wash mostra o Rotom) — a tela avisa isso. */
+ * e continua normalmente. */
 int sprite_carregar(u16 dex, Sprite *sp);
+
+/* Sprite da FORMA (indice global da Pokedex, 0..296 — ver
+ * source/formas_sprites.h): romfs:/sprites/formas/%03d.png
+ * (96x96, mesmo padrao/bswap32 dos base), com sobrescrita
+ * opcional no SD em
+ * sdmc:/3ds/PokemonSaveEditor/sprites/formas/%03d.png.
+ * Sao 289 arquivos embutidos de 297 formas (faltam 284-291,
+ * montarias/modos de Koraidon/Miraidon, sem sprite na fonte).
+ * Retorna 0 se a forma nao tem sprite embutido — quem chama cai
+ * para o sprite da especie base e avisa na tela. */
+int sprite_carregar_forma(int formaGlobal, Sprite *sp);
+
+/* Igual a sprite_carregar_forma(), mas pre-reduzido para a grade
+ * 6x5 (maxDim = 48), igual ao sprite_carregar_reduzido(). */
+int sprite_carregar_forma_reduzido(int formaGlobal, Sprite *sp,
+                                   int maxDim);
 
 /* Igual a sprite_carregar(), mas pre-reduz a imagem para caber em
  * maxDim x maxDim (media de area com peso do alfa) antes de subir

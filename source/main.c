@@ -21,6 +21,7 @@
 #include "listas_full.h"
 #include "enciclopedia.h"
 #include "sprite.h"
+#include "formas_sprites.h"
 #include "builds_db.h"
 #include "audio.h"
 
@@ -59,7 +60,11 @@
  * SELECT segurado ajuda. Toque: primeiro seleciona, segundo abre.
  * Sprites EMBUTIDOS no romfs com a cor corrigida (bswap32 em
  * source/sprite.c): cache da pagina da grade (30 pre-reduzidos a
- * 48px) + sprite grande, ~544 KB, seguro no Old 3DS. */
+ * 48px) + sprite grande, ~544 KB, seguro no Old 3DS. Na grade de
+ * formas, celula e sprite grande usam o sprite DA FORMA
+ * (romfs:/sprites/formas/%03d.png, 289 de 297, mapa em
+ * source/formas_sprites.h); forma sem sprite proprio cai para o
+ * da especie base, com o aviso "(sprite da especie base)". */
 
 /* Cores citro2d (RGBA). Fundo escuro, como o Comparator. */
 #define COL_BG      C2D_Color32(0x0A, 0x10, 0x1C, 0xFF)
@@ -186,9 +191,16 @@ static char pickSearch = 0;   /* 0 = sem filtro, senao 'A'..'Z' */
 static int pickIdx[400];
 static int pickIdxCount = 0;
 
-/* Cache de sprite: no maximo 1 textura viva (o sprite atual). */
+/* Cache de sprite: no maximo 1 textura viva (o sprite atual).
+ * A chave e dex + forma: curSpriteForma = -1 e o sprite da
+ * especie base; >= 0 e o indice global do sprite da forma
+ * (formas_sprites.h). curSpriteEhBase = 1 quando a forma
+ * selecionada esta mostrando o sprite da base (sem sprite
+ * proprio) — e o que liga o aviso na tela. */
 static Sprite curSprite;
 static u16 curSpriteDex = 0;
+static int curSpriteForma = -1;
+static int curSpriteEhBase = 1;
 static int curSpriteLoaded = 0;
 
 /* Save carregado na memoria (buf do arquivo "main"). */
@@ -448,16 +460,20 @@ static void drawLinesFrom(const char* text, int from, int count, float x, float 
  * bit da geracao de listas_full). Formas: build de clone + bit da
  * geracao do contexto. Save com versao nao reconhecida: nada
  * injeta (nao adivinhamos o grupo). */
-static int entradaInjetavel(int pos);
+static int entradaInjetavelIdx(int i);
 static void rebuildListIndex(void) {
     int i, n = 0;
     int total = listFormas ? FORMAS_FULL_COUNT : ESPECIES_FULL_COUNT;
     for (i = 0; i < total; i++) {
         const char* nome = listFormas ? FORMAS_FULL[i].nome : ESPECIES_FULL[i].nome;
         if (listSearch && nome[0] != listSearch) continue;
-        listIdx[n] = i;
-        if (listSoDoJogo && !entradaInjetavel(n)) continue;
-        n++;
+        /* Testar pelo indice i, NUNCA pela posicao n: durante a
+         * reconstrucao listIdxCount ainda e o da lista anterior
+         * (0 na primeira vez), e entradaInjetavel(n) recusava tudo
+         * a partir de n >= listIdxCount — grade vazia ao abrir e
+         * truncada ao trocar p/ um jogo com mais especies. */
+        if (listSoDoJogo && !entradaInjetavelIdx(i)) continue;
+        listIdx[n++] = i;
     }
     listIdxCount = n;
     if (listSel >= n) listSel = (n > 0) ? n - 1 : 0;
@@ -491,11 +507,20 @@ static const char* listEntryName(int pos) {
     return listFormas ? FORMAS_FULL[i].nome : ESPECIES_FULL[i].nome;
 }
 
-static int entradaInjetavel(int pos) {
-    int i, j;
-    u8 bit;
-    if (pos < 0 || pos >= listIdxCount) return 0;
+/* Indice global do sprite da forma da posicao `pos` da grade
+ * (formas_sprites.h), ou -1 na visao de especies e nas formas
+ * sem sprite proprio (essas mostram o sprite da especie base). */
+static int listEntryFormaSprite(int pos) {
+    int i;
+    if (!listFormas || pos < 0 || pos >= listIdxCount) return -1;
     i = listIdx[pos];
+    if (i < 0 || i >= FORMAS_SPRITE_COUNT) return -1;
+    return (int)FORMAS_SPRITE_IDX[i];
+}
+
+static int entradaInjetavelIdx(int i) {
+    int j;
+    u8 bit;
     if (curBuf && curGame && ctxJogo() < 0) return 0;
     if (listFormas) {
         if (i < 0 || i >= FORMAS_FULL_COUNT) return 0;
@@ -509,6 +534,11 @@ static int entradaInjetavel(int pos) {
         return builds_db_legitimo(j, ESPECIES_FULL[i].dex);
     bit = (u8)(1 << (ctxGen() - 1));
     return (ESPECIES_FULL[i].jogos & bit) != 0;
+}
+
+static int entradaInjetavel(int pos) {
+    if (pos < 0 || pos >= listIdxCount) return 0;
+    return entradaInjetavelIdx(listIdx[pos]);
 }
 
 /* Forma da entrada selecionada (NULL na visao de especies). */
@@ -823,9 +853,8 @@ static void applyPickOption(int opt) {
 }
 
 /* Dex do sprite a mostrar na tela atual (0 = nenhum sprite).
- * Formas usam o sprite da especie base (ver sprite.c). Na lista e
- * nos detalhes, o dex vem da entrada selecionada (nao do build,
- * que e zerado nas formas so de vitrine). */
+ * Na lista e nos detalhes, o dex vem da entrada selecionada (nao
+ * do build, que e zerado nas formas so de consulta). */
 static u16 spriteDexAtual(void) {
     switch (screen) {
     case SCR_LIST:
@@ -845,19 +874,56 @@ static u16 spriteDexAtual(void) {
     }
 }
 
-/* Cache de 1 sprite: recarrega so quando o dex muda. dex 0 = sem
- * sprite (libera o atual). Um dex sem arquivo no SD fica em cache
- * como "ausente" (ok = 0) para nao reabrir o arquivo a cada frame —
- * o desenho mostra o placeholder nesse caso. */
-static void ensureSprite(u16 dex) {
+/* Forma (indice global do sprite) a mostrar na tela atual, ou -1
+ * para o sprite da especie base. So a grade de formas (e as telas
+ * que saem dela: pagina, editar, seletor, clone) tem forma; o
+ * time do save nao guarda a forma, entao mostra a base. */
+static int spriteFormaAtual(void) {
+    switch (screen) {
+    case SCR_LIST:
+    case SCR_BUILD:
+    case SCR_CONTEXTO:
+    case SCR_CLONE_DEST:
+    case SCR_CLONE_SLOT:
+    case SCR_EDIT:
+    case SCR_PICK:
+        return listEntryFormaSprite(listSel);
+    default:
+        return -1;
+    }
+}
+
+/* Cache de 1 sprite: recarrega so quando dex ou forma mudam.
+ * dex 0 = sem sprite (libera o atual). Forma com sprite proprio
+ * (formaGlobal >= 0) carrega romfs:/sprites/formas/%03d.png; se o
+ * arquivo nao existir (8 montarias/modos sem sprite na fonte),
+ * cai para o sprite da especie base e curSpriteEhBase avisa a
+ * tela. Um dex sem arquivo fica em cache como "ausente" (ok = 0)
+ * para nao reabrir o arquivo a cada frame — o desenho mostra o
+ * placeholder nesse caso. */
+static void ensureSprite(u16 dex, int formaGlobal) {
     if (dex == 0) {
-        if (curSpriteLoaded) { sprite_liberar(&curSprite); curSpriteLoaded = 0; curSpriteDex = 0; }
+        if (curSpriteLoaded) {
+            sprite_liberar(&curSprite);
+            curSpriteLoaded = 0;
+            curSpriteDex = 0;
+            curSpriteForma = -1;
+            curSpriteEhBase = 1;
+        }
         return;
     }
-    if (curSpriteLoaded && dex == curSpriteDex) return;
+    if (curSpriteLoaded && dex == curSpriteDex &&
+        formaGlobal == curSpriteForma) return;
     sprite_liberar(&curSprite);
     curSpriteDex = dex;
+    curSpriteForma = formaGlobal;
     curSpriteLoaded = 1;
+    curSpriteEhBase = 1;
+    if (formaGlobal >= 0 &&
+        sprite_carregar_forma(formaGlobal, &curSprite)) {
+        curSpriteEhBase = 0;
+        return;
+    }
     sprite_carregar(dex, &curSprite);
 }
 
@@ -927,8 +993,16 @@ static void carregarPaginaGrade(void) {
     base = pagina * GRID_PER_PAGE;
     for (i = 0; i < GRID_PER_PAGE; i++) {
         int pos = base + i;
+        int formaGlobal;
         if (pos >= listIdxCount) break;
-        sprite_carregar_reduzido((u16)listEntryDex(pos), &gradeSprites[i], 48);
+        /* Grade de formas: celula com o sprite da forma; sem
+         * sprite proprio (mapa -1 ou arquivo ausente), o da base. */
+        formaGlobal = listEntryFormaSprite(pos);
+        if (formaGlobal < 0 ||
+            !sprite_carregar_forma_reduzido(formaGlobal,
+                                            &gradeSprites[i], 48))
+            sprite_carregar_reduzido((u16)listEntryDex(pos),
+                                     &gradeSprites[i], 48);
     }
     gradeSpritesPagina = pagina;
     gradeSpritesVersao = gradeVersao;
@@ -1529,10 +1603,14 @@ static void drawTop(void) {
             else
                 snprintf(buf, sizeof(buf), "%s / %s",
                          TIPO_NOMES[esp->tipo1], TIPO_NOMES[esp->tipo2]);
-            drawTextCentro(80.0f, 188.0f, buf, 0.48f, COL_VIOLET);
+            /* Com o aviso da base embaixo, o tipo sobe um pouco
+             * para o aviso nao cortar na borda do painel (208). */
+            drawTextCentro(80.0f,
+                           (listFormas && curSpriteEhBase) ? 182.0f : 188.0f,
+                           buf, 0.48f, COL_VIOLET);
         }
-        if (listFormas)
-            drawTextCentro(80.0f, 203.0f, "(sprite da especie base)", 0.34f, COL_GRAY);
+        if (listFormas && curSpriteEhBase)
+            drawTextCentro(80.0f, 197.0f, "(sprite da especie base)", 0.34f, COL_GRAY);
         /* Painel direito: contexto e o que a pagina oferece. */
         drawPainel(160.0f, 44.0f, 230.0f, 164.0f, COL_PANEL, COL_LINE);
         drawTextEscala(175.0f, 50.0f, "Jogo do contexto", 0.48f, COL_GRAY);
@@ -1615,9 +1693,11 @@ static void drawTop(void) {
                          TIPO_NOMES[esp->tipo1], TIPO_NOMES[esp->tipo2]);
             drawTextCentro(76.0f, 158.0f, buf, 0.48f, COL_VIOLET);
         }
-        drawTextCentro(76.0f, 180.0f,
-                       listFormas ? "(sprite da especie base)" : "Nv 100",
-                       0.4f, COL_GRAY);
+        if (!listFormas)
+            drawTextCentro(76.0f, 180.0f, "Nv 100", 0.4f, COL_GRAY);
+        else if (curSpriteEhBase)
+            drawTextCentro(76.0f, 180.0f, "(sprite da especie base)",
+                           0.34f, COL_GRAY);
         /* Detalhe da variacao focada. */
         drawPainel(152.0f, 44.0f, 238.0f, 164.0f, COL_PANEL, COL_LINE);
         if (!b || varCount == 0) {
@@ -2348,7 +2428,7 @@ static void drawBottom(void) {
 
 static void drawUI(void) {
     u16 dex = spriteDexAtual();
-    ensureSprite(dex);
+    ensureSprite(dex, spriteFormaAtual());
     if (screen == SCR_LIST) carregarPaginaGrade();
     C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
     C2D_TargetClear(topTarget, COL_BG);

@@ -248,40 +248,70 @@ int savefile_game_name(char* out, size_t n) {
     return pksmcore_game_name(out, n);
 }
 
+static long file_size_of(const char* path) {
+    FILE* f = fopen(path, "rb");
+    long sz;
+    if (!f) return -1;
+    fseek(f, 0, SEEK_END);
+    sz = ftell(f);
+    fclose(f);
+    return sz;
+}
+
+/* Grava via temporario + rename, checando fwrite/fclose e o
+ * tamanho final — igual ao Cloner. Antes abria o save direto com
+ * "wb": se a escrita falhasse no meio (SD cheio/removido), o
+ * original ja tinha sido truncado e so o .bak salvava. */
 int savefile_write(const char* path, const u8* buf, long size) {
+    char tmp[600];
     FILE* f;
     if (!path || !buf || size <= 0) return -1;
-    f = fopen(path, "wb");
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    f = fopen(tmp, "wb");
     if (!f) return -1;
     if (fwrite(buf, 1, (size_t)size, f) != (size_t)size) {
-        fclose(f); return -1;
+        fclose(f); remove(tmp); return -1;
     }
-    fclose(f);
+    if (fclose(f) != 0) { remove(tmp); return -1; }
+    if (file_size_of(tmp) != size) { remove(tmp); return -1; }
+    if (rename(tmp, path) != 0) { remove(tmp); return -1; }
+    if (file_size_of(path) != size) return -1;
     return 0;
 }
 
+/* Copia atomica (tmp+rename): backup nao trunca o .bak anterior e
+ * restore nao trunca o save antes de a copia estar completa e com
+ * o tamanho conferido (auditoria 2026-12-20, irmaos Editor/Cloner/
+ * Tomodachi). */
 static int copy_file(const char* src, const char* dst) {
     FILE* in = fopen(src, "rb");
     FILE* out;
-    u8 tmp[8192];
+    u8 buf[8192];
+    char tmp[600];
     size_t n;
+    int ok = 1;
     if (!in) return 0;
-    out = fopen(dst, "wb");
+    snprintf(tmp, sizeof(tmp), "%s.tmp", dst);
+    out = fopen(tmp, "wb");
     if (!out) { fclose(in); return 0; }
-    while ((n = fread(tmp, 1, sizeof(tmp), in)) > 0) {
-        if (fwrite(tmp, 1, n, out) != n) {
-            fclose(in); fclose(out); return 0;
-        }
+    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) {
+        if (fwrite(buf, 1, n, out) != n) { ok = 0; break; }
     }
-    fclose(in); fclose(out);
-    return 1;
+    if (ferror(in)) ok = 0;
+    if (fclose(out) != 0) ok = 0;
+    fclose(in);
+    if (ok && file_size_of(tmp) != file_size_of(src)) ok = 0;
+    if (!ok) { remove(tmp); return 0; }
+    if (rename(tmp, dst) != 0) { remove(tmp); return 0; }
+    return file_size_of(dst) == file_size_of(src);
 }
 
 int savefile_backup(const char* path) {
     char bak[600];
     if (!path) return 0;
     snprintf(bak, sizeof(bak), "%s.bak", path);
-    return copy_file(path, bak);
+    if (!copy_file(path, bak)) { remove(bak); return 0; }
+    return 1;
 }
 int savefile_restore(const char* path) {
     char bak[600];
