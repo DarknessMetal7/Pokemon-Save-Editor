@@ -97,6 +97,17 @@ jobs:
           python3 -c "import zlib,sys; d=open('romfs/builds/builds.bin','rb').read(); assert d[:4]==b'PKVB', 'magic'; print('builds.bin ok', len(d))"
           ls -lh romfs/builds/builds.bin romfs/bgm.wav banner.wav
 
+      # Logo Team Darkness Metal (2026-12-29): sem gfx/tex3ds
+      # neste app, a logo (400x240) vai em romfs/logo_team.png e
+      # carrega pelo sprite.c/lodepng. O romfs/ inteiro entra no
+      # .3dsx e no .cia; se faltar, o build falha de proposito
+      # para a logo nao sumir em silencio.
+      - name: Conferir logo Team Darkness Metal
+        run: |
+          set -e
+          test -f romfs/logo_team.png
+          ls -lh romfs/logo_team.png
+
       - name: Build 3DSX e SMDH
         run: make
 
@@ -159,7 +170,7 @@ jobs:
           BANNER_AUDIO=banner.wav
           echo "BANNER_AUDIO=$BANNER_AUDIO"
           bannertool makebanner -i "$BANNER" -a "$BANNER_AUDIO" -o build/banner.bnr
-          bannertool makesmdh -s "Pokemon Save Editor" -l "Pokemon Save Editor" -p "Darkness Metal" -i "$ICON" -o build/icon.icn
+          bannertool makesmdh -s "Pokemon Save Editor" -l "Pokemon Save Editor V2.1.0" -p "Darkness Metal" -i "$ICON" -o build/icon.icn
           test -f build/banner.bnr
           test -f build/icon.icn
           # V2 (item C2): o .cia TAMBEM precisa do romfs (o .3dsx ja
@@ -177,7 +188,7 @@ jobs:
           test -f "$ELF"
           echo "ELF=$ELF"
           echo "CIA inputs:"; ls -lh "$ELF" build/icon.icn build/banner.bnr PokemonReal.rsf
-          makerom -f cia -o PokemonSaveEditor.cia -DAPP_ENCRYPTED=false -rsf PokemonReal.rsf -target t -exefslogo -elf "$ELF" -icon build/icon.icn -banner build/banner.bnr -major 1 -minor 0 -micro 0
+          makerom -f cia -o PokemonSaveEditor.cia -DAPP_ENCRYPTED=false -rsf PokemonReal.rsf -target t -exefslogo -elf "$ELF" -icon build/icon.icn -banner build/banner.bnr -major 2 -minor 1 -micro 0
           ls -lh *.cia *.3dsx *.smdh
 
       - name: Upload artefato
