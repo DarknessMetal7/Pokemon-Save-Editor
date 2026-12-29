@@ -285,6 +285,12 @@ int sprite_carregar_forma_reduzido(int formaGlobal, Sprite *sp,
     return carregar_forma(formaGlobal, sp, maxDim);
 }
 
+int sprite_carregar_caminho(const char *path, Sprite *sp) {
+    if (path == NULL || sp == NULL) return 0;
+    memset(sp, 0, sizeof(*sp));
+    return tentar_carregar(path, sp, 0);
+}
+
 void sprite_liberar(Sprite *sp) {
     if (sp == NULL) return;
     if (sp->img.tex != NULL) {

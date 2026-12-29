@@ -629,6 +629,7 @@ void audio_exit(void)
     if (g_loop_modo) {
         g_loop_modo = 0;
         g_tocando = 0;
+        ndspChnSetPaused(AUDIO_CHN, true);
         ndspChnWaveBufClear(AUDIO_CHN);
         ndspExit();
         if (g_loop_pcm) { linearFree(g_loop_pcm); g_loop_pcm = NULL; }
@@ -636,12 +637,18 @@ void audio_exit(void)
     }
     g_stop = true;
     if (g_thread) {
-        /* A thread dorme 10 ms por vez; 5 s e folga. Se ela nao
-         * sair (ex.: SD travada), o processo esta saindo mesmo. */
-        threadJoin(g_thread, 5LL * 1000 * 1000 * 1000);
+        /* A thread dorme 10 ms por vez; 5 s e folga. Se o join
+         * falhar (ex.: SD travada), a thread AINDA pode estar
+         * usando g_wave/g_bufmem/g_arq: nao liberar nada disso
+         * nem desligar o NDSP por baixo dela (crash ao sair,
+         * 2026-12-22) — vazamento no fim do processo e seguro,
+         * use-after-free nao. */
+        if (threadJoin(g_thread, 5LL * 1000 * 1000 * 1000) != 0)
+            return;
         threadFree(g_thread);
         g_thread = 0;
     }
+    ndspChnSetPaused(AUDIO_CHN, true);
     ndspChnWaveBufClear(AUDIO_CHN);
     ndspExit();
     for (i = 0; i < AUDIO_NBUF; i++) {

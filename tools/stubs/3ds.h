@@ -54,6 +54,7 @@ typedef u32 Handle;
 
 #define GPU_RGBA8 0
 #define GPU_NEAREST 0
+#define GPU_LINEAR 1
 
 typedef struct { void *data; u16 width; u16 height; } C3D_Tex;
 typedef struct { void *ptr; } C3D_RenderTarget;
@@ -64,6 +65,7 @@ int aptMainLoop(void);
 void aptJumpToHomeMenu(void);
 void hidScanInput(void);
 u32 hidKeysDown(void);
+u32 hidKeysHeld(void);
 
 /* Tela tatil (libctru, <3ds/services/hid.h>): hidTouchRead devolve a
  * posicao do toque na tela de baixo (0-319, 0-239). KEY_TOUCH em
@@ -93,7 +95,15 @@ void C3D_Init(size_t cmdBufSize);
 void C3D_Fini(void);
 void C3D_FrameBegin(int flags);
 void C3D_FrameEnd(u32 flags);
+void C3D_FrameSync(void);
+void C3D_RenderTargetDelete(C3D_RenderTarget *target);
 int C3D_TexInit(C3D_Tex *tex, u16 width, u16 height, int fmt);
 void C3D_TexSetFilter(C3D_Tex *tex, int magFilter, int minFilter);
 void C3D_TexDelete(C3D_Tex *tex);
 void C3D_TexFlush(C3D_Tex *tex);
+
+void DSP_FlushDataCache(const void* addr, u32 size);
+/* NDSP: na libctru real o <3ds.h> ja inclui estes headers;
+ * o stub faz igual p/ source/logo_som.c. */
+#include <3ds/ndsp/ndsp.h>
+#include <3ds/ndsp/channel.h>

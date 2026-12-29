@@ -71,7 +71,7 @@ INCLUDES := include \
             core/memecrypto
 
 APP_TITLE := Pokemon Save Editor
-APP_DESCRIPTION := Editor de saves Pokemon X/Y, ORAS, Sun/Moon
+APP_DESCRIPTION := Editor de saves Pokemon Gen 1-7 v2.1.0
 APP_AUTHOR := Darkness Metal
 ICON := icon.png
 

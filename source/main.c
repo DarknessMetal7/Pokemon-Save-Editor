@@ -24,6 +24,8 @@
 #include "formas_sprites.h"
 #include "builds_db.h"
 #include "audio.h"
+#include "logo_som.h"
+#include "logo_efeito.h" /* fade/zoom/brilho da logo */ /* riff oficial da logo Team Darkness Metal */
 
 /* Pokemon Save Editor V2 (PKSM-Core) - por Darkness Metal
  * Editor de saves de Pokemon Gen 1-7 no 3DS: VC (GB/GBC/GBA),
@@ -65,6 +67,11 @@
  * (romfs:/sprites/formas/%03d.png, 289 de 297, mapa em
  * source/formas_sprites.h); forma sem sprite proprio cai para o
  * da especie base, com o aviso "(sprite da especie base)". */
+
+/* Versao visivel (menu principal + tela da logo) e do .cia
+ * (makerom -major/-minor/-micro no build.yml): manter iguais. */
+#define APP_VERSAO "2.1.0"
+#define LOGO_TEAM_QUADROS 144 /* 2,4 s a 60 fps, pulavel */
 
 /* Cores citro2d (RGBA). Fundo escuro, como o Comparator. */
 #define COL_BG      C2D_Color32(0x0A, 0x10, 0x1C, 0xFF)
@@ -1445,8 +1452,8 @@ static void drawTop(void) {
     const char* sep = "--------------------------------------------------------------";
     switch (screen) {
     case SCR_MENU:
-        drawTextLine(8.0f, 6.0f, "Pokemon Save Editor V2", COL_DARK);
-        drawTextLine(8.0f, 19.0f, "por Darkness Metal", COL_GRAY);
+        drawTextLine(8.0f, 6.0f, "Pokemon Save Editor V" APP_VERSAO, COL_DARK);
+        drawTextLine(8.0f, 19.0f, "por Darkness Metal - Team Darkness Metal", COL_GRAY);
         drawTextLine(8.0f, 32.0f, sep, COL_GRAY);
         {
             const char* items[] = {
@@ -2459,6 +2466,77 @@ static void drawUI(void) {
     C3D_FrameEnd(0);
 }
 
+/* ---------- LOGO TEAM DARKNESS METAL (abertura) ---------- */
+/* Primeira tela do app (2026-12-29, igual aos outros projetos):
+ * logo aprovada em tela cheia na tela de cima por ~144 quadros
+ * (2,4 s), com fade de entrada/saida; qualquer botao/toque pula
+ * (os primeiros quadros ignoram o botao que abriu o app). A
+ * tecla que pula e consumida aqui (hidScanInput proprio), entao
+ * nao vaza para a UI. Este app nao tem gfx/tex3ds: a logo vai
+ * em romfs:/logo_team.png (400x240) e carrega pelo loader
+ * existente (sprite_carregar_caminho -> tentar_carregar/
+ * lodepng). Se nao carregar, retorna 1 na hora e o app abre
+ * normal: falha da logo nunca impede o uso (nem toca em save).
+ * Retorna 0 so se o HOME fechou o app durante a logo
+ * (aptMainLoop falso): quem chama vai direto para a limpeza de
+ * saida, sem iniciar audio/scanSaves/UI (audio_exit e
+ * builds_db_fechar sao guardados, entao a limpeza e segura).
+ * A textura e liberada aqui mesmo, apos C3D_FrameSync (o ultimo
+ * frame pode estar na fila; apagar textura em uso crasha —
+ * mesmo defeito da saida, 2026-12-22). */
+static int mostrarLogoTeam(void) {
+    Sprite logo;
+    int quadro, continuar = 1;
+    if (!sprite_carregar_caminho("romfs:/logo_team.png", &logo) ||
+        !logo.ok || logo.img.subtex == NULL ||
+        logo.img.subtex->width <= 0.0f ||
+        logo.img.subtex->height <= 0.0f) {
+        sprite_liberar(&logo);
+        return 1;
+    }
+    logo_som_tocar(); /* riff junto da logo, antes da UI/BGM */
+    for (quadro = 0; quadro < LOGO_TEAM_QUADROS; quadro++) {
+        int alfa = 0;
+        if (!aptMainLoop()) { continuar = 0; break; } /* HOME */
+        hidScanInput();
+        if (quadro >= 6 && hidKeysDown() != 0) break; /* pular */
+        alfa = logo_efeito_alfa(quadro); /* fade-in/out suave */
+        C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+        C2D_TargetClear(topTarget, C2D_Color32(0, 0, 0, 255));
+        C2D_SceneBegin(topTarget);
+        {
+            float escala = logo_efeito_escala(quadro);
+            int brilho = logo_efeito_brilho(quadro);
+            C2D_DrawImageAt(logo.img, (400.0f - 400.0f * escala) / 2.0f,
+                            (240.0f - 240.0f * escala) / 2.0f, 0.1f, NULL,
+                            400.0f * escala / logo.img.subtex->width,
+                            240.0f * escala / logo.img.subtex->height);
+            if (brilho > 0)
+                C2D_DrawRectSolid(0.0f, 0.0f, 0.85f, 400.0f, 240.0f,
+                                  C2D_Color32(255, 255, 255, (u8)brilho));
+        }
+        if (alfa > 0)
+            C2D_DrawRectSolid(0.0f, 0.0f, 0.9f, 400.0f, 240.0f,
+                              C2D_Color32(0, 0, 0, (u8)alfa));
+        C2D_TargetClear(botTarget, C2D_Color32(0, 0, 0, 255));
+        C2D_SceneBegin(botTarget);
+        drawTextCentro(160.0f, 104.0f,
+                       "Pokemon Save Editor V" APP_VERSAO,
+                       0.55f, COL_WHITE);
+        drawTextCentro(160.0f, 132.0f,
+                       "Aperte qualquer botao para pular",
+                       0.42f, COL_GRAY);
+        if (alfa > 0)
+            C2D_DrawRectSolid(0.0f, 0.0f, 0.9f, 320.0f, 240.0f,
+                              C2D_Color32(0, 0, 0, (u8)alfa));
+        C3D_FrameEnd(0);
+    }
+    logo_som_parar(); /* pular/HOME/fim corta o riff antes da BGM */
+    C3D_FrameSync();
+    sprite_liberar(&logo);
+    return continuar;
+}
+
 /* ---------- LOOP PRINCIPAL ---------- */
 
 static void cancelConfirm(void) { needConfirm = 0; confirmKind = CONF_NONE; }
@@ -2716,6 +2794,11 @@ int main(int argc, char** argv) {
      * tabelas Personal de romfs:/personal/ (ver PKSMCORE_CONFIG.h).
      * Sem romfs, clone/nivel 100 falham e o .bak e restaurado. */
     romfsOk = (romfsInit() == 0);
+    /* Logo Team Darkness Metal logo apos o romfs, antes da base
+     * 3+3, do audio, do scanSaves e da UI. Se o HOME fechar
+     * durante a logo, vai direto para a limpeza (audio/base nem
+     * iniciaram; os exits guardados nao fazem nada). */
+    if (!mostrarLogoTeam()) goto saida;
     /* Base 3+3 embutida: valida magic/CRC e guarda so as tabelas
      * (~2,3 KB). Se faltar, a grade usa os builds antigos. */
     builds_db_abrir();
@@ -3326,24 +3409,34 @@ int main(int argc, char** argv) {
         svcSleepThread(2 * 1000 * 1000LL); /* cede CPU p/ NDSP/BGM: sem desenhar, o vblank retorna na hora e o laco (prioridade 16) sufocava a musica */
     }
 
+saida:
+    /* Saida (crash ao sair reportado de novo em 2026-12-22, apos
+     * a correcao de 2026-12-15): sincronizar a GPU ANTES de
+     * apagar qualquer textura/target — o ultimo frame pode
+     * ainda estar na fila do citro3d quando o START confirma a
+     * saida ou o aptMainLoop() volta falso (fechar pelo HOME),
+     * e apagar textura em uso crasha. Depois: sessao do core
+     * fechada antes do free (freeCurSave), sprites/textBuf
+     * apagados com o citro2d ainda vivo, NDSP desligado, base
+     * fechada e romfs desmontado (so se montou) ANTES do
+     * C2D_Fini; targets apagados entre C2D_Fini e C3D_Fini.
+     * Vale tambem para o HOME durante a logo (goto acima):
+     * freeCurSave/sprites vazios sem efeito, audio/base nao
+     * iniciados nao fazem nada, romfs so desmonta se montou. */
+    C3D_FrameSync();
     freeCurSave();
     sprite_liberar(&curSprite);
     {
         int i;
         for (i = 0; i < GRID_PER_PAGE; i++) sprite_liberar(&gradeSprites[i]);
     }
-    /* Ordem de saida igual a Pokedex/Comparator (testada no 3DS
-     * real): desliga o NDSP, fecha o builds.bin e desmonta o
-     * romfs ANTES de finalizar citro2d/citro3d/gfx. Antes o
-     * Editor chamava romfsExit() depois do C3D_Fini() e com o
-     * builds.bin ainda aberto — crash ao apertar START (sair)
-     * pelo Homebrew Launcher (2026-12-15). O Cloner ja fechava
-     * a base (builds_db_fechar) antes de sair. */
+    if (textBuf != NULL) { C2D_TextBufDelete(textBuf); textBuf = NULL; }
     audio_exit();
     builds_db_fechar();
-    romfsExit();
-    if (textBuf != NULL) C2D_TextBufDelete(textBuf);
+    if (romfsOk) romfsExit();
     C2D_Fini();
+    if (topTarget != NULL) { C3D_RenderTargetDelete(topTarget); topTarget = NULL; }
+    if (botTarget != NULL) { C3D_RenderTargetDelete(botTarget); botTarget = NULL; }
     C3D_Fini();
     gfxExit();
     return 0;

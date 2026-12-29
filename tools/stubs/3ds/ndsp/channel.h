@@ -43,3 +43,4 @@ void ndspChnSetFormat(int id, u16 format);
 void ndspChnSetMix(int id, float mix[12]);
 void ndspChnWaveBufAdd(int id, ndspWaveBuf* buf);
 void ndspChnWaveBufClear(int id);
+void ndspChnSetPaused(int id, bool paused);

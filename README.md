@@ -1,6 +1,8 @@
-# Pokemon Save Editor — V2 (PKSM-Core)
+# Pokemon Save Editor — V2.1.0 (PKSM-Core)
 
 Editor de saves de Pokémon para Nintendo 3DS, por **Darkness Metal**.
+
+> **Som da logo (2026-12-29):** a logo Team Darkness Metal entra com fade-in suave, zoom sutil centrado sem cortar, leve pulso de brilho e fade-out; junto dela toca o riff de guitarra metal oficial aprovado pelo Guigo, embutido em 22050 Hz e volume seguro; pular a logo corta o som, a BGM só começa depois e falha de áudio nunca impede o app de abrir. No teste em aparelho, confira efeito e som na logo, corte ao pular/HOME e BGM sem sobreposição.
 
 Edite o save do seu jogo Pokémon **direto no 3DS**, sem PC: dinheiro
 máximo, nível 100, trocar shiny e **clonar Pokémon pré-montados**
@@ -21,6 +23,52 @@ rock; o remix do Mewmore continua como reserva).
 > backup no Checkpoint antes de usar** e teste primeiro num save
 > descartável. Se o jogo recusar o save, restaure o `.bak` com o
 > botão Y do app (ou o backup do Checkpoint).
+
+## Versão 2.1.0 (2026-12-29) — logo Team Darkness Metal
+
+- **Logo da desenvolvedora na abertura**: a logo aprovada da
+  **Team Darkness Metal** (`romfs/logo_team.png`, 400×240) aparece
+  em tela cheia na tela de cima por ~2,4 s (144 quadros), **logo
+  após montar o romfs e antes do áudio, da procura de saves e da
+  interface**, igual aos outros projetos. **Qualquer botão ou
+  toque pula** (a tecla que pula não vaza para a interface). Este
+  app não tem `gfx`/tex3ds: a logo vai no romfs e carrega pelo
+  loader existente (`sprite_carregar_caminho` em
+  `source/sprite.c`, via lodepng), liberada com `sprite_liberar`
+  após sincronizar a GPU. Se a logo não carregar, o app abre
+  normal — ela nunca impede o uso nem toca em save. Fechar pelo
+  **HOME** durante a logo sai limpo, sem iniciar áudio nem
+  procurar saves.
+- **Correção do crash ao sair** (reportado de novo em 2026-12-22;
+  a correção de 2026-12-15 não bastou): GPU sincronizada antes de
+  apagar texturas/targets, sessão do core fechada antes do
+  `free`, `textBuf` apagado antes do `romfsExit`, NDSP pausado
+  antes de limpar os wavebufs, thread de áudio sem liberar
+  buffers/arquivo se o `threadJoin` falhar (use-after-free), base
+  3+3 fechada e romfs desmontado (só se montou) antes do
+  `C2D_Fini`, targets apagados entre `C2D_Fini` e `C3D_Fini`. A
+  correção já estava no código local; esta versão é a que a leva
+  para teste. **Ainda falta o teste no 3DS real** — não é
+  "pronto" antes disso.
+- Versão visível no menu principal e na tela da logo (**V2.1.0**),
+  na descrição do `.smdh` e no `.cia` (makerom 2.1.0).
+
+### Como testar esta versão
+
+1. **Desinstale a versão antiga e instale a nova** (`.cia` pelo
+   FBI) — **nunca instale por cima**. Para o `.3dsx`, substitua o
+   `.3dsx` + `.smdh` na pasta `3ds/` do SD.
+2. **Save descartável + Checkpoint primeiro**: faça backup no
+   Checkpoint e teste num save descartável, **nunca no save
+   principal**. Se o jogo recusar o save, restaure o `.bak` (Y)
+   ou o backup do Checkpoint.
+3. Abra e confira a **logo Team Darkness Metal**; aperte um botão
+   para pular e confira que a tecla não vaza para a interface.
+4. Teste a saída nos dois formatos (`.cia` e `.3dsx`): **START
+   duas vezes** (na grade/página o START abre o menu do contexto;
+   nas outras telas, START pede confirmação e START de novo sai)
+   e **fechar pelo HOME** — inclusive durante a logo. Não pode
+   crashar em nenhum deles.
 
 ## Licença (GPL-3.0) e créditos
 
@@ -778,6 +826,7 @@ docs/pin-core.md         (hash verificado do PKSM-Core + como fixar o submodulo)
 include/PKSMCORE_CONFIG.h (config do core: _PKSMCORE_LANG_FOLDER e _PKSMCORE_PERSONAL_FOLDER)
 romfs/personal/          (tabelas Personal do core, copiadas no build — ver README la dentro)
 romfs/builds/builds.bin  (base 3+3 por jogo, 46.728 variacoes, ~1,07 MiB, CRC32 c05cf56a)
+romfs/logo_team.png      (400x240: logo Team Darkness Metal da abertura, via sprite.c/lodepng)
 romfs/bgm.wav            (stoner rock nosso, WAV mono 22050 Hz — musica de fundo principal, loop, ~700 KB)
 romfs/audio.mp3          (MP3 do PKSM 6.x, Mewmore — musica de fundo de reserva, ~3 MB)
 banner.wav               (som do banner no menu HOME, WAV mono 22050 Hz ~2,8 s; bannertool no build do .cia)

@@ -63,5 +63,16 @@ int sprite_carregar_forma_reduzido(int formaGlobal, Sprite *sp,
  * final 48 -> 40px fica suave com GPU_LINEAR. */
 int sprite_carregar_reduzido(u16 dex, Sprite *sp, int maxDim);
 
+/* Carrega um PNG de um caminho qualquer (ex.: a logo Team
+ * Darkness Metal em romfs:/logo_team.png, 400x240), no tamanho
+ * original, pelo mesmo caminho dos sprites (tentar_carregar:
+ * lodepng + bswap32 + Morton). Este app nao tem gfx/tex3ds, por
+ * isso a logo vai no romfs e entra por aqui. Pre-condicao: *sp
+ * vazio ou ja liberado. Retorna 0 se o arquivo nao existe ou nao
+ * e PNG valido — quem chama segue sem a imagem. Liberar com
+ * sprite_liberar() (com a GPU sincronizada antes, como os
+ * demais sprites). */
+int sprite_carregar_caminho(const char *path, Sprite *sp);
+
 /* Libera a textura (chamar antes de recarregar ou ao sair). */
 void sprite_liberar(Sprite *sp);
