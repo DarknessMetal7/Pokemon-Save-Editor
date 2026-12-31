@@ -71,7 +71,7 @@
 /* Versao visivel (menu principal + tela da logo) e do .cia
  * (makerom -major/-minor/-micro no build.yml): manter iguais. */
 #define APP_VERSAO "2.1.0"
-#define LOGO_TEAM_QUADROS 144 /* 2,4 s a 60 fps, pulavel */
+#define LOGO_TEAM_QUADROS 144 /* 2,4 s a 60 fps, nao pulavel */
 
 /* Cores citro2d (RGBA). Fundo escuro, como o Comparator. */
 #define COL_BG      C2D_Color32(0x0A, 0x10, 0x1C, 0xFF)
@@ -2469,9 +2469,9 @@ static void drawUI(void) {
 /* ---------- LOGO TEAM DARKNESS METAL (abertura) ---------- */
 /* Primeira tela do app (2026-12-29, igual aos outros projetos):
  * logo aprovada em tela cheia na tela de cima por ~144 quadros
- * (2,4 s), com fade de entrada/saida; qualquer botao/toque pula
+ * (2,4 s), com fade de entrada/saida; botao/toque nao pula
  * (os primeiros quadros ignoram o botao que abriu o app). A
- * tecla que pula e consumida aqui (hidScanInput proprio), entao
+ * botao/toque e consumido aqui (hidScanInput proprio), entao
  * nao vaza para a UI. Este app nao tem gfx/tex3ds: a logo vai
  * em romfs:/logo_team.png (400x240) e carrega pelo loader
  * existente (sprite_carregar_caminho -> tentar_carregar/
@@ -2487,6 +2487,34 @@ static void drawUI(void) {
 static int mostrarLogoTeam(void) {
     Sprite logo;
     int quadro, continuar = 1;
+    /* Etapa 1 da intro da desenvolvedora (2026-12-30): texto
+     * "Team Darkness Metal Apresenta" por 90 quadros (1,5 s),
+     * fade de entrada/saida, fundo preto (sem branco), ANTES
+     * da logo com o riff (etapa 2, logo abaixo). NAO pulavel:
+     * botao/toque e consumido e ignorado (nao vaza pra UI);
+     * so o HOME do sistema fecha: aptMainLoop falso devolve o
+     * retorno de saida e o main vai pra limpeza, sem UI/BGM. */
+    if (topTarget != NULL && botTarget != NULL) {
+        int qa;
+        for (qa = 0; qa < LOGO_APRESENTA_QUADROS; qa++) {
+            int alfa;
+            if (!aptMainLoop()) return 0; /* HOME */
+            hidScanInput();
+            (void)hidKeysDown(); /* consome: nao pula */
+            alfa = logo_apresenta_alfa(qa);
+            C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+            C2D_TargetClear(topTarget, C2D_Color32(0, 0, 0, 255));
+            C2D_SceneBegin(topTarget);
+            drawTextCentroFit(200.0f, 96.0f, "Team Darkness Metal", 380.0f, 0.70f, COL_WHITE);
+            drawTextCentro(200.0f, 132.0f, "Apresenta", 0.52f, COL_PURPLE);
+            if (alfa > 0)
+                C2D_DrawRectSolid(0.0f, 0.0f, 0.99f, 400.0f, 240.0f,
+                                  C2D_Color32(0, 0, 0, (u8)alfa));
+            C2D_TargetClear(botTarget, C2D_Color32(0, 0, 0, 255));
+            C2D_SceneBegin(botTarget);
+            C3D_FrameEnd(0);
+        }
+    }
     if (!sprite_carregar_caminho("romfs:/logo_team.png", &logo) ||
         !logo.ok || logo.img.subtex == NULL ||
         logo.img.subtex->width <= 0.0f ||
@@ -2499,7 +2527,7 @@ static int mostrarLogoTeam(void) {
         int alfa = 0;
         if (!aptMainLoop()) { continuar = 0; break; } /* HOME */
         hidScanInput();
-        if (quadro >= 6 && hidKeysDown() != 0) break; /* pular */
+        (void)hidKeysDown(); /* nao pulavel: consome o botao */
         alfa = logo_efeito_alfa(quadro); /* fade-in/out suave */
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
         C2D_TargetClear(topTarget, C2D_Color32(0, 0, 0, 255));
@@ -2523,15 +2551,12 @@ static int mostrarLogoTeam(void) {
         drawTextCentro(160.0f, 104.0f,
                        "Pokemon Save Editor V" APP_VERSAO,
                        0.55f, COL_WHITE);
-        drawTextCentro(160.0f, 132.0f,
-                       "Aperte qualquer botao para pular",
-                       0.42f, COL_GRAY);
         if (alfa > 0)
             C2D_DrawRectSolid(0.0f, 0.0f, 0.9f, 320.0f, 240.0f,
                               C2D_Color32(0, 0, 0, (u8)alfa));
         C3D_FrameEnd(0);
     }
-    logo_som_parar(); /* pular/HOME/fim corta o riff antes da BGM */
+    logo_som_parar(); /* HOME/fim corta o riff antes da BGM */
     C3D_FrameSync();
     sprite_liberar(&logo);
     return continuar;

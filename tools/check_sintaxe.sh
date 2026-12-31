@@ -49,7 +49,7 @@ assert audio.count("ndspChnSetPaused(AUDIO_CHN, true);") == 2
 print("OK: grade sem truncar, escrita tmp+rename, backup verificado")
 print("OK: saida sincronizada/ordenada, thread de audio sem use-after-free")
 # Logo Team Darkness Metal (2026-12-29): romfs 400x240 pelo loader
-# existente, apos romfsInit e antes de audio/scanSaves/UI, pulavel,
+# existente, apos romfsInit e antes de audio/scanSaves/UI, nao pulavel,
 # HOME limpo, textura liberada apos FrameSync; versao consistente.
 import struct
 cab = open("romfs/logo_team.png", "rb").read(24)
@@ -71,7 +71,7 @@ assert '#define APP_VERSAO "2.1.0"' in main
 assert "v2.1.0" in open("Makefile").read()
 assert "-major 2 -minor 1 -micro 0" in open(".github/workflows/build.yml").read()
 assert "Versão 2.1.0" in open("README.md").read()
-print("OK: logo romfs/144 quadros/pulavel/HOME, loader reaproveitado, versao 2.1.0")
+print("OK: logo romfs/144 quadros/nao pulavel/HOME, loader reaproveitado, versao 2.1.0")
 PYEOF
 # Som oficial da logo (riff aprovado 2026-12-29): embutido
 # 22050 Hz, toca na logo, para antes da BGM, falha silenciosa.
@@ -87,3 +87,14 @@ assert '0.958f' in efeito and 'escala > 1.0f ? 1.0f' in efeito
 print('  ok som/efeito da logo: riff, fade/zoom/brilho, parar antes da BGM')
 "
 echo "OK"
+
+# Intro desenvolvedora (2026-12-30): etapa "Team Darkness Metal
+# Apresenta" (90 quadros) antes da logo com riff; intro inteira
+# NAO pulavel (botao/toque consumido), HOME via aptMainLoop.
+python3 -c "
+main=open('source/main.c').read(); efeito=open('source/logo_efeito.h').read()
+assert 'LOGO_APRESENTA_QUADROS 90' in efeito and 'logo_apresenta_alfa' in main
+assert main.index('\"Apresenta\"') < main.index('logo_som_tocar();')
+assert 'hidKeysDown() != 0) break' not in main and 'para pular' not in main
+print('  ok intro: Apresenta 90q + logo 144q nao pulavel, riff depois do texto')
+"
